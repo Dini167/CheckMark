@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
 import { askAssistant } from './assistantApi';
-import { findPageLinks } from './pageLinks';
+import { findPageLinks, PAGE_NAMES } from './pageLinks';
 import type { Asker } from './pageLinks';
 import FormattedAnswer from './FormattedAnswer';
 import './assistant.css';
@@ -14,6 +14,7 @@ interface Message {
 }
 
 const SUGGESTIONS = ['איך מתקנים שעות?', 'איך מחושב השכר?', 'איך מעלים אישור מחלה?'];
+const THIS_PAGE_QUESTION = 'מה עושים בעמוד הזה?';
 const UNAVAILABLE_MESSAGE = 'העוזר לא זמין כרגע. אפשר לנסות שוב בעוד רגע.';
 
 export default function AssistantWidget() {
@@ -26,6 +27,8 @@ export default function AssistantWidget() {
     const listEnd = useRef<HTMLDivElement>(null);
     const { user, token } = useAuth();
     const asker: Asker = user && token ? user.role : 'GUEST';
+    const pageName: string | undefined = PAGE_NAMES[useLocation().pathname];
+    const suggestions = pageName ? [THIS_PAGE_QUESTION, ...SUGGESTIONS.slice(0, 2)] : SUGGESTIONS;
 
     useEffect(() => {
         listEnd.current?.scrollIntoView({ block: 'end' });
@@ -47,7 +50,9 @@ export default function AssistantWidget() {
             if (!controller.signal.aborted) appendToAnswer(piece);
         };
         try {
-            await askAssistant(text, conversationId.current, appendIfCurrent, controller.signal);
+            // only the page's name goes with the question, never what is shown on it
+            const question = pageName ? `[העמוד הנוכחי באתר: "${pageName}"] ${text}` : text;
+            await askAssistant(question, conversationId.current, appendIfCurrent, controller.signal);
         } catch {
             appendIfCurrent(`\n\n${UNAVAILABLE_MESSAGE}`);
         } finally {
@@ -92,7 +97,7 @@ export default function AssistantWidget() {
                             <div className="assistant-welcome">
                                 <p>שלום! אפשר לשאול אותי כל דבר על CheckIn.</p>
                                 <div className="assistant-suggestions">
-                                    {SUGGESTIONS.map((suggestion) => (
+                                    {suggestions.map((suggestion) => (
                                         <button key={suggestion} type="button" onClick={() => send(suggestion)}>{suggestion}</button>
                                     ))}
                                 </div>
@@ -121,7 +126,7 @@ export default function AssistantWidget() {
                             value={draft}
                             onChange={(e) => setDraft(e.target.value)}
                             placeholder="כתבו שאלה על CheckIn…"
-                            maxLength={500}
+                            maxLength={440}
                             autoComplete="off"
                             autoFocus
                         />

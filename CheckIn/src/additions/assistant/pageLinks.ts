@@ -43,3 +43,18 @@ function indexOrEnd(text: string, word: string) {
     const index = text.indexOf(word);
     return index === -1 ? text.length : index;
 }
+
+/** The name of each page, as the knowledge base calls it. Only the name is sent to the bot, never the page's content. */
+export const PAGE_NAMES: Record<string, string> = {
+    '/login': 'התחברות',
+    '/register': 'הרשמה',
+    '/employee': 'דף הבית',
+    '/team-leader': 'דף הבית של ראש הצוות',
+    '/employee/attendance': 'הנוכחות שלי',
+    '/employee/salary': 'השכר שלי',
+    '/team-leader/members': 'ניהול עובדים',
+    '/team-leader/attendance': 'מי במשמרת',
+    '/team-leader/report': 'דוח נוכחות',
+    '/team-leader/correction-requests': 'בקשות לתיקון שעות',
+    '/team-leader/sick-notes': 'אישורי מחלה',
+};
