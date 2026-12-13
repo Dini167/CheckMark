@@ -1,0 +1,78 @@
+# Render Blueprint for all of CheckIn: the site, the server and the RAG assistant.
+# New + > Blueprint > choose this repository. Render asks only for the values marked "sync: false".
+# The database is not created here: use a free Neon database (it does not expire) and paste its
+# connection string into DATABASE_URL. See CheckIn-server/START-HERE.md, part B.
+#
+# The URLs below assume Render gave each service its own name as its address. If a name was taken,
+# Render adds a suffix: then update VITE_API_URL, VITE_ASSISTANT_URL, CORS_ORIGINS and
+# ASSISTANT_ALLOWED_ORIGINS to the real addresses.
+services:
+  - type: web
+    name: checkmark-server
+    runtime: node
+    plan: free
+    rootDir: CheckIn-server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    buildFilter:
+      paths: ["CheckIn-server/**"]
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: CORS_ORIGINS
+        value: https://checkmark.onrender.com
+      - key: APP_TIMEZONE
+        value: Asia/Jerusalem
+
+  - type: web
+    name: checkmark-assistant
+    runtime: python
+    plan: free
+    rootDir: AI
+    # The knowledge base is indexed during the build (storage/ is not in git).
+    buildCommand: pip install -r requirements.txt && python -m ingestion.build_index
+    startCommand: uvicorn api.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    buildFilter:
+      paths: ["AI/**"]
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: GOOGLE_API_KEY
+        sync: false
+      # the same secret as the server, so the assistant knows who is logged in
+      - key: JWT_SECRET
+        fromService:
+          type: web
+          name: checkmark-server
+          envVarKey: JWT_SECRET
+      - key: ASSISTANT_ALLOWED_ORIGINS
+        value: https://checkmark.onrender.com
+
+  - type: web
+    name: checkmark
+    runtime: static
+    rootDir: CheckIn
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    buildFilter:
+      paths: ["CheckIn/**"]
+    routes:
+      # every page of the React app is served by index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://checkmark-server.onrender.com
+      - key: VITE_ASSISTANT_URL
+        value: https://checkmark-assistant.onrender.com
