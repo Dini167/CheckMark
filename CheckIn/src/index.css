@@ -1,0 +1,581 @@
+/* =========================================================
+   CheckIn — עיצוב: Bootstrap 5 (RTL) + ערכת צבעים חום־זית וזהב
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap');
+@import 'bootstrap/dist/css/bootstrap.rtl.min.css';
+
+/* ---------- Design tokens ---------- */
+:root {
+  --olive-950: #22291f;
+  --olive-900: #2c3528;
+  --olive-800: #3a4535;
+  --olive-700: #4a5843;
+  --olive-500: #6f7f63;
+  --olive-100: #e9ede3;
+
+  --gold-600: #b7862a;
+  --gold-500: #d4a23c;
+  --gold-400: #e2b85e;
+  --gold-100: #f8edd3;
+
+  --cream: #faf7f0;
+  --cream-deep: #f2ece0;
+  --surface: #ffffff;
+  --border: #e7dfd0;
+  --text: #2f3328;
+  --text-muted: #7b7a6c;
+  --gap-row: #fbe6dc;
+
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 3px rgba(44, 53, 40, 0.08);
+  --shadow: 0 8px 28px rgba(44, 53, 40, 0.10);
+  --shadow-lg: 0 24px 60px rgba(34, 41, 31, 0.28);
+  --sidebar-w: 264px;
+
+  /* Bootstrap overrides */
+  --bs-body-font-family: 'Heebo', system-ui, 'Segoe UI', Arial, sans-serif;
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--cream);
+  --bs-primary: var(--olive-800);
+  --bs-primary-rgb: 58, 69, 53;
+  --bs-link-color: var(--gold-600);
+  --bs-link-color-rgb: 183, 134, 42;
+  --bs-link-hover-color: var(--olive-800);
+  --bs-border-color: var(--border);
+  --bs-border-radius: 10px;
+  --bs-focus-ring-color: rgba(212, 162, 60, 0.35);
+}
+
+html { direction: rtl; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 380px at 100% 0, rgba(212, 162, 60, 0.10), transparent 60%),
+    var(--cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Buttons (Bootstrap variables in the theme colors) ---------- */
+.btn { font-weight: 600; border-radius: 10px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--olive-800);
+  --bs-btn-border-color: var(--olive-800);
+  --bs-btn-hover-bg: var(--olive-900);
+  --bs-btn-hover-border-color: var(--olive-900);
+  --bs-btn-active-bg: var(--olive-950);
+  --bs-btn-active-border-color: var(--olive-950);
+  --bs-btn-disabled-bg: var(--olive-500);
+  --bs-btn-disabled-border-color: var(--olive-500);
+  box-shadow: 0 4px 14px rgba(58, 69, 53, 0.25);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--olive-800);
+  --bs-btn-border-color: var(--olive-700);
+  --bs-btn-hover-bg: var(--olive-800);
+  --bs-btn-hover-border-color: var(--olive-800);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--olive-900);
+  --bs-btn-active-border-color: var(--olive-900);
+}
+
+.btn-success {
+  --bs-btn-bg: #5d7a3c;
+  --bs-btn-border-color: #5d7a3c;
+  --bs-btn-hover-bg: #4c6631;
+  --bs-btn-hover-border-color: #4c6631;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #b24a35;
+  --bs-btn-border-color: #d9a092;
+  --bs-btn-hover-bg: #b24a35;
+  --bs-btn-hover-border-color: #b24a35;
+}
+
+/* ---------- Forms ---------- */
+.form-label { font-weight: 600; color: var(--olive-800); font-size: 0.9rem; }
+
+.form-control,
+.form-select {
+  border-color: var(--border);
+  background-color: #fffdf8;
+  padding: 0.6rem 0.85rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 0.2rem rgba(212, 162, 60, 0.25);
+}
+
+.alert { border-radius: 10px; border: none; }
+.alert-success { background: #e8efdc; color: #3f5a24; }
+.alert-warning { background: var(--gold-100); color: #7a5a14; }
+.alert-danger { background: #f9e3dc; color: #9b3a26; }
+
+/* ---------- Layout: sidebar on the right (like a professional attendance system) ---------- */
+.app-sidebar {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 50;
+  width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 16px 20px;
+  background: linear-gradient(180deg, var(--olive-800) 0%, var(--olive-950) 100%);
+  box-shadow: -8px 0 30px rgba(34, 41, 31, 0.18);
+  overflow-y: auto;
+}
+
+.app-sidebar::before {
+  content: 'CheckIn';
+  display: block;
+  margin: 0 8px 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--gold-400), #f6e2b0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.sidebar-link {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 500;
+  text-decoration: none;
+  border-right: 3px solid transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sidebar-link.active {
+  background: rgba(212, 162, 60, 0.16);
+  color: var(--gold-400);
+  border-right-color: var(--gold-500);
+  font-weight: 700;
+}
+
+/* "דף הבית" (/team-leader, /employee) is a prefix of the other paths, so NavLink marks it active too.
+   When another link is active, the home link (first child) goes back to the normal look. */
+.app-sidebar:has(> .sidebar-link.active ~ .sidebar-link.active) > .sidebar-link:first-child {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  border-right-color: transparent;
+  font-weight: 500;
+}
+
+.sidebar-user {
+  margin: auto 8px 10px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sidebar-user::before {
+  content: 'מחובר/ת כ־';
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.sidebar-logout {
+  margin: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  background: transparent;
+}
+
+.sidebar-logout:hover {
+  background: var(--gold-500);
+  border-color: var(--gold-500);
+  color: var(--olive-950);
+}
+
+/* the page sits next to the sidebar only when it exists (logged in) */
+#root:has(> .app-sidebar) > .page { margin-right: var(--sidebar-w); }
+
+/* ---------- Page ---------- */
+.page {
+  padding: 36px 40px 56px;
+  max-width: calc(1180px + var(--sidebar-w));
+  animation: page-in 0.35s ease-out;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.page-title {
+  position: relative;
+  margin-bottom: 26px;
+  padding-bottom: 12px;
+  color: var(--olive-900);
+  font-size: 1.85rem;
+  font-weight: 800;
+}
+
+.page-title::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 56px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--gold-400), var(--gold-600));
+}
+
+.section-title {
+  margin: 28px 0 14px;
+  color: var(--olive-800);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.greeting { color: var(--olive-700); font-size: 1.25rem; font-weight: 500; margin-bottom: 18px; }
+
+/* ---------- States: loading, empty ---------- */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.loading::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--gold-100);
+  border-top-color: var(--gold-500);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state {
+  padding: 28px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ---------- Home: live clock + today panel ---------- */
+.live-clock {
+  display: inline-block;
+  min-width: 260px;
+  margin-bottom: 22px;
+  padding: 18px 28px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--olive-800), var(--olive-950));
+  box-shadow: var(--shadow);
+  color: var(--gold-400);
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.live-clock-date {
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.today-panel {
+  padding: 26px 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.status-badge {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--gold-100);
+  color: #7a5a14;
+  font-weight: 700;
+}
+
+.status-badge:empty { display: none; }
+
+.clock-btn { min-width: 170px; margin: 0 0 12px 10px; padding: 0.75rem 1.5rem; }
+
+.sessions-list { max-width: 420px; }
+.sessions-list .list-group-item { font-variant-numeric: tabular-nums; }
+
+.summary-card {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  background: var(--olive-100);
+}
+
+.summary-card .section-title { margin: 0 0 4px; font-size: 1rem; }
+.summary-card p { margin: 0; font-size: 1.3rem; font-weight: 700; color: var(--olive-900); }
+
+/* ---------- Tables ---------- */
+.data-table {
+  overflow: hidden;
+  margin: 16px 0 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  --bs-table-hover-bg: #fbf6ea;
+}
+
+.data-table thead th {
+  padding: 13px 14px;
+  border-bottom: 2px solid var(--gold-400);
+  background: var(--cream-deep);
+  color: var(--olive-800);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.data-table td { padding: 11px 14px; font-variant-numeric: tabular-nums; }
+
+/* rows with a gap get an inline background from React — keep it warm */
+.data-table tr[style*='background'] > td { background: var(--gap-row) !important; }
+
+.row-action { margin: 2px 0 2px 6px; }
+
+.month-nav { margin: 0 0 8px 8px; }
+
+.quota-note {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--gold-100);
+  color: #7a5a14;
+  font-weight: 600;
+}
+
+.month-stat {
+  display: inline-block;
+  margin: 0 0 12px 12px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+
+.requests-list { max-width: 720px; }
+
+/* ---------- Correction / sick note form as a centered popup ----------
+   הטופס (div) וכפתור "סגור" יושבים ממש לפני הטבלה */
+body:has(.page > div + .modal-close + table) { overflow: hidden; }
+
+.page > div:has(+ .modal-close + table) {
+  --modal-w: min(480px, calc(100vw - 32px));
+  position: fixed;
+  top: 10vh;
+  left: 50%;
+  z-index: 100;
+  width: var(--modal-w);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 26px 28px 28px;
+  border-top: 5px solid var(--gold-500);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg), 0 0 0 100vmax rgba(34, 41, 31, 0.55);
+  transform: translateX(-50%);
+  animation: modal-in 0.2s ease-out;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
+.page > div:has(+ .modal-close + table) .section-title { margin-top: 0; padding-left: 70px; }
+
+.modal-close {
+  position: fixed;
+  top: calc(10vh + 24px);
+  left: calc(50% - min(240px, calc(50vw - 16px)) + 20px);
+  z-index: 101;
+}
+
+/* ---------- Team leader: request cards ---------- */
+.request-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  margin-bottom: 14px;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-right: 5px solid var(--gold-500);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.request-card p { margin: 0; }
+.request-card p:first-child { flex-basis: 100%; color: var(--olive-900); font-size: 1.05rem; font-weight: 700; }
+.request-card .btn { margin-left: 6px; }
+.request-card .alert { flex-basis: 100%; }
+
+/* ---------- Team leader: who's on shift ---------- */
+.team-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.team-member-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-muted);
+}
+
+.team-member-card .status-badge { align-self: flex-start; margin: 2px 0; }
+.member-name { color: var(--olive-900); font-size: 1.1rem; font-weight: 700; }
+
+/* ---------- Team leader: members ---------- */
+.join-code {
+  display: inline-block;
+  padding: 8px 18px;
+  border: 2px dashed var(--gold-500);
+  border-radius: 10px;
+  background: var(--gold-100);
+  color: var(--olive-900);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.join-code::before {
+  content: 'קוד הצטרפות לצוות: ';
+  font-family: 'Heebo', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.members-list { max-width: 820px; margin-top: 18px; box-shadow: var(--shadow-sm); }
+.member-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; }
+.member-row > .btn { margin-right: auto; }
+.next-salary { flex-basis: 100%; color: var(--gold-600); font-size: 0.9rem; font-weight: 600; }
+.salary-input { max-width: 160px; display: inline-block; margin-left: 8px; }
+
+/* ---------- Team report: filters toolbar ---------- */
+.filters-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-items: end;
+  gap: 12px 14px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.filters-bar .mb-3 { margin-bottom: 0 !important; }
+
+/* ---------- Auth pages (no sidebar) ---------- */
+.auth-card {
+  width: min(440px, calc(100vw - 32px));
+  margin: 8vh auto;
+  padding: 36px 36px 30px;
+  border-top: 6px solid var(--gold-500);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: page-in 0.35s ease-out;
+}
+
+.auth-title {
+  margin-bottom: 24px;
+  color: var(--olive-900);
+  font-weight: 800;
+  text-align: center;
+}
+
+.auth-title::before {
+  content: 'CheckIn';
+  display: block;
+  margin-bottom: 4px;
+  color: var(--gold-600);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.auth-switch { margin: 18px 0 0; color: var(--text-muted); text-align: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991px) {
+  .app-sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 14px;
+  }
+
+  .app-sidebar::before { margin: 0 4px 0 14px; padding: 0; border: none; font-size: 1.3rem; }
+  .sidebar-link { padding: 7px 12px; border-right: none; }
+  .sidebar-user { margin: 0 auto 0 8px; padding: 0; border: none; }
+  .sidebar-user::before { display: none; }
+  .sidebar-logout { margin: 0; }
+
+  #root:has(> .app-sidebar) > .page { margin-right: 0; }
+  .page { padding: 24px 16px 40px; }
+  .live-clock { font-size: 1.9rem; min-width: 0; width: 100%; }
+  .clock-btn { width: 100%; margin-left: 0; }
+  .data-table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+/* ---------- Print (reports) ---------- */
+@media print {
+  .app-sidebar, .btn, .filters-bar { display: none !important; }
+  #root:has(> .app-sidebar) > .page { margin-right: 0; }
+  body { background: #fff; }
+}

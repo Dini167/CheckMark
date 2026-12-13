@@ -1,0 +1,322 @@
+/* =========================================================
+   ערכת העיצוב "שחור וסגול זוהר" (תוספת של Claude)
+   נטענת אחרי index.css: צובעת מחדש את המשתנים שלו ומוסיפה סגנון,
+   בלי לשנות את index.css או את הקומפוננטות.
+
+   שתי גרסאות, אותה שפה:
+   - כהה: מסכי ההתחברות וההרשמה (אין סרגל ניווט).
+   - בהירה: כל העמודים שבתוך האתר (יש סרגל ניווט), עם סרגל עליון שחור וגיבור סגול זוהר.
+   ========================================================= */
+
+/* ---------- Palette: dark (default) ---------- */
+:root {
+  color-scheme: dark;
+  --page-bg: #050507;
+  --card: #0f0c17;
+  --card-2: #17121f;
+  --line: #241e33;
+  --text: #f4f1fa;
+  --muted: #a9a1bc;
+  --heading: #ffffff;
+  --accent: #b98cff;
+  --field-bg: #17121f;
+  --field-line: #2c2540;
+  --outline: #ffffff;
+  --outline-line: rgba(255, 255, 255, 0.45);
+  --outline-hover-text: #050507;
+  --danger-text: #ff9aa9;
+  --gap-row: transparent;
+  --alert-red: #ff6b7a;
+  --card-shadow: none;
+  --page-glow: rgba(142, 61, 255, 0.28);
+  --alert-success: rgba(34, 176, 125, 0.14);
+  --alert-success-text: #7cf0c8;
+  --alert-warning: rgba(255, 181, 71, 0.12);
+  --alert-warning-text: #ffd08a;
+  --alert-danger: rgba(229, 72, 95, 0.14);
+  --bs-link-color-rgb: 201, 168, 255;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+}
+
+/* ---------- Palette: light, inside the site ---------- */
+body:has(.app-sidebar) {
+  color-scheme: light;
+  --page-bg: #f6f4fb;
+  --card: #ffffff;
+  --card-2: #f3effb;
+  --line: #e6e0f2;
+  --text: #1b1530;
+  --muted: #5f5878;
+  --heading: #140f26;
+  --accent: #6d28d9;
+  --field-bg: #ffffff;
+  --field-line: #d9d2ea;
+  --outline: #140f26;
+  --outline-line: #cfc7e3;
+  --outline-hover-text: #ffffff;
+  --danger-text: #c0263a;
+  --gap-row: transparent;
+  --alert-red: #d92d3a;
+  --card-shadow: 0 10px 30px rgba(76, 29, 149, 0.08);
+  --page-glow: rgba(142, 61, 255, 0.12);
+  --alert-success: #e7f8f0;
+  --alert-success-text: #0f6b4a;
+  --alert-warning: #fff5e0;
+  --alert-warning-text: #8a5300;
+  --alert-danger: #fdecee;
+  --bs-link-color-rgb: 109, 40, 217;
+  --bs-link-hover-color-rgb: 20, 15, 38;
+}
+
+/* ---------- The original tokens of index.css and Bootstrap, mapped onto the palette ----------
+   (declared on both, so each version resolves them with its own colors) */
+:root,
+body:has(.app-sidebar) {
+  --violet-300: #c9a8ff;
+  --violet-500: #a86eff;
+  --violet-600: #8e3dff;
+  --indigo-600: #6e4bff;
+  --violet-gradient: linear-gradient(90deg, var(--violet-600), var(--indigo-600));
+  --violet-glow: 0 8px 28px rgba(142, 61, 255, 0.4);
+
+  --cream: var(--page-bg);
+  --cream-deep: var(--card-2);
+  --surface: var(--card);
+  --border: var(--line);
+  --text-muted: var(--muted);
+  --olive-950: #050507;
+  --olive-900: var(--heading);
+  --olive-800: var(--accent);
+  --olive-700: var(--muted);
+  --olive-500: var(--muted);
+  --olive-100: var(--card-2);
+  --gold-600: var(--accent);
+  --gold-500: var(--violet-500);
+  --gold-400: var(--violet-300);
+  --gold-100: rgba(168, 110, 255, 0.14);
+  --shadow-sm: var(--card-shadow);
+  --shadow: var(--card-shadow);
+  --shadow-lg: 0 24px 60px rgba(20, 15, 38, 0.35);
+  --radius: 20px;
+  --radius-lg: 28px;
+
+  --bs-body-bg: var(--page-bg);
+  --bs-body-color: var(--text);
+  --bs-emphasis-color: var(--heading);
+  --bs-heading-color: var(--heading);
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: var(--line);
+  --bs-primary-rgb: 142, 61, 255;
+  --bs-link-color: var(--accent);
+  --bs-link-hover-color: var(--heading);
+  --bs-focus-ring-color: rgba(142, 61, 255, 0.35);
+}
+
+body {
+  background: radial-gradient(1100px 520px at 50% -12%, var(--page-glow), transparent 70%), var(--page-bg);
+  color: var(--text);
+}
+
+/* ---------- Top navigation: always black, like the design ---------- */
+.app-sidebar {
+  border-bottom: 1px solid #1c1727;
+  background: rgba(5, 5, 7, 0.92);
+  box-shadow: 0 8px 30px rgba(20, 15, 38, 0.18);
+  backdrop-filter: blur(12px);
+}
+
+.app-sidebar::before { background: linear-gradient(90deg, #fff, var(--violet-300)); -webkit-background-clip: text; background-clip: text; }
+
+.sidebar-link { border-right: none; border-bottom: 2px solid transparent; border-radius: 0; color: #c8c2d6; }
+.sidebar-link:hover { background: none; color: #fff; }
+.sidebar-link.active { background: none; color: #fff; border-bottom-color: var(--violet-500); }
+
+.app-sidebar:has(> .sidebar-link.active ~ .sidebar-link.active) > .sidebar-link:first-child {
+  color: #c8c2d6;
+  border-bottom-color: transparent;
+}
+
+.sidebar-user { color: #fff; }
+.sidebar-logout { border: 0; border-radius: 999px; padding: 0.5rem 1.4rem; background: var(--violet-gradient); color: #fff; box-shadow: var(--violet-glow); }
+.sidebar-logout:hover { background: #fff; color: #050507; }
+
+@media (min-width: 992px) {
+  .app-sidebar {
+    position: sticky;
+    inset: 0 0 auto 0;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 16px 48px;
+    overflow: visible;
+  }
+
+  .app-sidebar::before { margin: 0 0 0 32px; padding: 0; border: none; }
+  .sidebar-link { padding: 8px 14px; }
+  .sidebar-user { margin: 0 auto 0 14px; padding: 0; border: none; }
+  .sidebar-user::before { display: none; }
+  .sidebar-logout { margin: 0; }
+  #root:has(> .app-sidebar) > .page { margin-right: auto; }
+}
+
+/* ---------- Page and titles ---------- */
+.page { max-width: 1240px; margin-inline: auto; padding-top: 40px; }
+.page-title { color: var(--heading); font-size: clamp(2rem, 4vw, 2.8rem); }
+.page-title::after { background: var(--violet-gradient); box-shadow: 0 0 14px rgba(142, 61, 255, 0.45); }
+.section-title { color: var(--accent); font-weight: 800; }
+.greeting { color: var(--muted); }
+
+/* ---------- Buttons: pills, like the design ---------- */
+.btn { border-radius: 999px; }
+
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--violet-600);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--indigo-600);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-bg: var(--indigo-600);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #9b84c9;
+  --bs-btn-disabled-border-color: transparent;
+  background-image: var(--violet-gradient);
+  box-shadow: var(--violet-glow);
+}
+
+.btn-outline-primary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--outline);
+  --bs-btn-border-color: var(--outline-line);
+  --bs-btn-hover-color: var(--outline-hover-text);
+  --bs-btn-hover-bg: var(--outline);
+  --bs-btn-hover-border-color: var(--outline);
+  --bs-btn-active-color: var(--outline-hover-text);
+  --bs-btn-active-bg: var(--outline);
+  --bs-btn-active-border-color: var(--outline);
+  --bs-btn-disabled-color: var(--muted);
+}
+
+.btn-success { --bs-btn-bg: #1f9e72; --bs-btn-border-color: #1f9e72; --bs-btn-hover-bg: #178a62; --bs-btn-hover-border-color: #178a62; }
+
+.btn-outline-danger {
+  --bs-btn-color: var(--danger-text);
+  --bs-btn-border-color: var(--danger-text);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #d6334a;
+  --bs-btn-hover-border-color: #d6334a;
+}
+
+/* ---------- Forms, alerts, lists, tables ---------- */
+.form-control,
+.form-select {
+  border-color: var(--field-line);
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--text);
+}
+
+.form-control::placeholder { color: var(--muted); opacity: 0.8; }
+.form-control:focus, .form-select:focus { background-color: var(--field-bg); color: var(--text); border-color: var(--violet-500); }
+
+.form-control::file-selector-button {
+  border-color: var(--field-line);
+  background-color: var(--card-2);
+  color: var(--text);
+}
+
+:root .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a9a1bc' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.alert-success { background: var(--alert-success); color: var(--alert-success-text); }
+.alert-warning { background: var(--alert-warning); color: var(--alert-warning-text); }
+.alert-danger { background: var(--alert-danger); color: var(--danger-text); }
+
+.list-group {
+  --bs-list-group-bg: var(--card);
+  --bs-list-group-color: var(--text);
+  --bs-list-group-border-color: var(--line);
+  --bs-list-group-border-radius: 16px;
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--text);
+  --bs-table-border-color: var(--line);
+  --bs-table-hover-color: var(--heading);
+}
+
+.data-table { border: 1px solid var(--line); --bs-table-hover-bg: rgba(142, 61, 255, 0.06); }
+.data-table thead th { border-bottom-color: var(--violet-500); background: var(--card-2); color: var(--accent); }
+
+/* days with a gap: the table paints the row with an inline color. Here the row stays clean, and only what matters
+   is marked in red, the color of "needs attention": a dot by the date and the status (6th column) */
+.data-table tr[style*='background'] { background-color: transparent !important; }
+.data-table tr[style*='background'] > td:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-radius: 50%;
+  background: var(--alert-red);
+  vertical-align: middle;
+}
+.data-table tr[style*='background'] > td:nth-child(6) { color: var(--alert-red); font-weight: 700; }
+
+/* ---------- Home: the clock is the glowing violet hero ---------- */
+.live-clock {
+  display: block;
+  min-width: 0;
+  margin-bottom: 24px;
+  padding: 44px 32px 52px;
+  border-radius: var(--radius-lg) var(--radius-lg) 56px 56px;
+  background: radial-gradient(120% 120% at 50% 130%, #b86bff 0%, #7a4dff 30%, #3a1e86 55%, #0f0c17 82%);
+  box-shadow: 0 20px 60px rgba(110, 75, 255, 0.28);
+  color: #fff;
+  font-size: clamp(3rem, 7vw, 5rem);
+  font-weight: 800;
+  text-shadow: 0 0 30px rgba(200, 150, 255, 0.6);
+}
+
+.live-clock-date { color: #e4dcf5; font-size: 1.05rem; text-shadow: none; }
+
+/* ---------- Every other page opens the same way: its title is the glowing violet hero ----------
+   (on the home pages the clock is already the hero, so the title there stays as it is) */
+.page:not(:has(> .live-clock)) > .page-title {
+  margin: 0 0 32px;
+  padding: 56px 40px 66px;
+  border-radius: var(--radius-lg) var(--radius-lg) 56px 56px;
+  background: radial-gradient(120% 120% at 50% 130%, #b86bff 0%, #7a4dff 30%, #3a1e86 55%, #0f0c17 82%);
+  box-shadow: 0 20px 60px rgba(110, 75, 255, 0.28);
+  color: #fff;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 0 30px rgba(200, 150, 255, 0.5);
+}
+
+.page:not(:has(> .live-clock)) > .page-title::after {
+  right: 50%;
+  bottom: 34px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.6);
+  transform: translateX(50%);
+}
+
+.today-panel, .team-member-card, .request-card, .filters-bar, .month-stat, .auth-card, .data-table { border-color: var(--line); }
+.status-badge { border: 1px solid rgba(142, 61, 255, 0.35); color: var(--accent); }
+.summary-card p, .member-name, .join-code { color: var(--heading); }
+.empty-state { background: var(--card-2); }
+.quota-note { color: var(--accent); }
+.auth-card { box-shadow: var(--shadow-lg), 0 0 60px rgba(142, 61, 255, 0.2); }
+
+@media print {
+  body { background: #fff; color: #000; }
+  .page-title, .section-title, .data-table th, .data-table td { color: #000 !important; }
+}

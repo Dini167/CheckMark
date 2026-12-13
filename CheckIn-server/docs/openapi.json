@@ -1,0 +1,5058 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "נוכחות+ — API",
+    "version": "1.0.0",
+    "description": "שרת למערכת תיקוף נוכחות, משימות אישיות וחישוב שכר.\n\n**איך מתחילים:** הריצו `POST /api/auth/login` עם משתמש הדגמה, העתיקו את `token`,\nלחצו על **Authorize** למעלה והדביקו אותו. מעכשיו כל הקריאות נשלחות עם הטוקן.\n\nמשתמשי הדגמה (בסביבת פיתוח): `dana@example.com` (ראש צוות), `yossi@example.com` (עובד) — סיסמה `Password123`."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "השרת הנוכחי"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "הדביקו כאן את ה-token שהתקבל מ-POST /api/auth/login (בלי המילה Bearer)."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VALIDATION_ERROR"
+              },
+              "message": {
+                "type": "string",
+                "example": "הנתונים שנשלחו אינם תקינים"
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "message"
+                  ]
+                },
+                "example": [
+                  {
+                    "field": "email",
+                    "message": "כתובת אימייל לא תקינה"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "example": "ok"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "example": "up"
+          },
+          "serverTime": {
+            "type": "string",
+            "example": "2026-10-13T07:30:00.000Z"
+          },
+          "uptimeSeconds": {
+            "type": "number",
+            "example": 120
+          }
+        },
+        "required": [
+          "status",
+          "database",
+          "serverTime",
+          "uptimeSeconds"
+        ]
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "token",
+          "user"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "יוסי לוי"
+          },
+          "email": {
+            "type": "string",
+            "example": "yossi@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "TEAM_LEADER"
+            ]
+          },
+          "salary": {
+            "type": "number",
+            "nullable": true,
+            "example": 55,
+            "description": "שכר שעתי. null = טרם נקבע ע\"י ראש הצוות"
+          },
+          "team": {
+            "$ref": "#/components/schemas/TeamInfo"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "salary",
+          "team"
+        ]
+      },
+      "TeamInfo": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "צוות פיתוח"
+          },
+          "joinCode": {
+            "type": "string",
+            "example": "TEAM-DEMO1",
+            "description": "מוחזר רק לראש הצוות"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "RegisterTeamLeader": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "TEAM_LEADER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30,
+            "example": "נועה כהן"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "email",
+            "example": "noa@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "pattern": "[A-Za-z]",
+            "example": "Password123"
+          },
+          "teamName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "example": "צוות פיתוח"
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 75,
+            "description": "שכר שעתי"
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "email",
+          "password",
+          "teamName",
+          "salary"
+        ]
+      },
+      "RegisterEmployee": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30,
+            "example": "נועה כהן"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "email",
+            "example": "noa@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "pattern": "[A-Za-z]",
+            "example": "Password123"
+          },
+          "joinCode": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20,
+            "example": "TEAM-DEMO1"
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "email",
+          "password",
+          "joinCode"
+        ],
+        "description": "לעובד אין שדה שכר — כל salary שיישלח יתעלם."
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "email",
+            "example": "noa@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Password123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "צוות פיתוח"
+          },
+          "leader": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "memberCount": {
+            "type": "integer",
+            "example": 4
+          },
+          "joinCode": {
+            "type": "string",
+            "example": "TEAM-DEMO1",
+            "description": "מוחזר רק לראש הצוות"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "leader",
+          "memberCount"
+        ]
+      },
+      "UserSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "יוסי לוי"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "יוסי לוי"
+          },
+          "email": {
+            "type": "string",
+            "example": "yossi@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "TEAM_LEADER"
+            ]
+          },
+          "salary": {
+            "type": "number",
+            "nullable": true,
+            "example": 55
+          },
+          "salaryMissing": {
+            "type": "boolean",
+            "example": false,
+            "description": "true = עובד חדש שעדיין לא נקבע לו שכר"
+          },
+          "joinedAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "salary",
+          "salaryMissing",
+          "joinedAt"
+        ]
+      },
+      "UpdateSalary": {
+        "type": "object",
+        "properties": {
+          "salary": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 60
+          }
+        },
+        "required": [
+          "salary"
+        ]
+      },
+      "AttendanceToday": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-10-13"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN",
+              "PAUSED",
+              "ENDED"
+            ],
+            "description": "NOT_STARTED = עוד לא נכנס היום · IN = במשמרת · PAUSED = בעצירה זמנית · ENDED = יצא"
+          },
+          "workedMinutes": {
+            "type": "integer"
+          },
+          "currentSession": {
+            "$ref": "#/components/schemas/AttendanceSession"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceSession"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "state",
+          "workedMinutes",
+          "currentSession",
+          "sessions"
+        ]
+      },
+      "AttendanceSession": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "workDate": {
+            "type": "string",
+            "example": "2026-10-13"
+          },
+          "clockIn": {
+            "type": "string",
+            "example": "2026-10-13T06:02:11.000Z"
+          },
+          "clockOut": {
+            "type": "string",
+            "nullable": true
+          },
+          "clockInTime": {
+            "type": "string",
+            "example": "09:02",
+            "description": "שעה מקומית"
+          },
+          "clockOutTime": {
+            "type": "string",
+            "nullable": true,
+            "example": "17:15"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "OFFICE",
+              "HOME"
+            ],
+            "description": "OFFICE = משרד, HOME = בית"
+          },
+          "endType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "END_OF_DAY",
+              "PAUSE",
+              null
+            ]
+          },
+          "dailySummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "isManual": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": "integer",
+            "example": 493
+          }
+        },
+        "required": [
+          "id",
+          "workDate",
+          "clockIn",
+          "clockOut",
+          "clockInTime",
+          "clockOutTime",
+          "location",
+          "endType",
+          "dailySummary",
+          "remarks",
+          "isManual",
+          "minutes"
+        ]
+      },
+      "ClockInRequest": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "enum": [
+              "OFFICE",
+              "HOME"
+            ],
+            "description": "OFFICE = משרד, HOME = בית"
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "יצאתי מוקדם לרופא"
+          }
+        },
+        "required": [
+          "location"
+        ]
+      },
+      "PauseRequest": {
+        "type": "object",
+        "properties": {
+          "remarks": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "יצאתי מוקדם לרופא"
+          }
+        }
+      },
+      "ClockOutRequest": {
+        "type": "object",
+        "properties": {
+          "dailySummary": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 300,
+            "example": "סיימתי את מסך ההתחברות.\nהתחלתי לעבוד על דוח הנוכחות."
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "יצאתי מוקדם לרופא"
+          }
+        },
+        "required": [
+          "dailySummary"
+        ]
+      },
+      "AttendanceCalendar": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "totalWorkedMinutes": {
+            "type": "integer"
+          },
+          "gapCount": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarDay"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "totalWorkedMinutes",
+          "gapCount",
+          "days"
+        ]
+      },
+      "CalendarDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-10-06"
+          },
+          "dayOfWeek": {
+            "type": "integer",
+            "description": "0 = ראשון ... 6 = שבת"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "WORKED",
+              "IN_PROGRESS",
+              "MISSING",
+              "MISSING_EXIT",
+              "SICK",
+              "NON_WORKING",
+              "WEEKEND",
+              "FUTURE",
+              "NOT_STARTED",
+              "BEFORE_JOIN"
+            ]
+          },
+          "isGap": {
+            "type": "boolean",
+            "description": "true = חור בדיווח (MISSING / MISSING_EXIT) — לסמן באדום"
+          },
+          "workedMinutes": {
+            "type": "integer"
+          },
+          "dailySummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceSession"
+            }
+          },
+          "nonWorkingDay": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "HOLIDAY",
+                  "VACATION",
+                  "STUDY_DAY"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "type",
+              "note"
+            ]
+          },
+          "sickNote": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "APPROVED",
+                  "REJECTED"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "dayOfWeek",
+          "status",
+          "isGap",
+          "workedMinutes",
+          "dailySummary",
+          "sessions",
+          "nonWorkingDay",
+          "sickNote"
+        ]
+      },
+      "TeamAttendanceRow": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CalendarDay"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              "firstClockIn": {
+                "type": "string",
+                "nullable": true
+              },
+              "lastClockOut": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "user",
+              "firstClockIn",
+              "lastClockOut"
+            ]
+          }
+        ]
+      },
+      "TeamMemberNow": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN",
+              "PAUSED",
+              "ENDED"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "OFFICE",
+              "HOME",
+              null
+            ],
+            "description": "OFFICE = משרד, HOME = בית"
+          },
+          "since": {
+            "type": "string",
+            "nullable": true,
+            "description": "מתי התחיל המצב הנוכחי"
+          },
+          "workedMinutesToday": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user",
+          "state",
+          "location",
+          "since",
+          "workedMinutesToday"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "taskDate": {
+            "type": "string",
+            "example": "2026-10-13"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "description": "TODO = לביצוע · IN_PROGRESS = בביצוע · DONE = הושלמה"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
+            "description": "LOW = נמוכה · MEDIUM = בינונית · HIGH = גבוהה"
+          },
+          "estimatedMinutes": {
+            "type": "integer"
+          },
+          "carriedOverCount": {
+            "type": "integer",
+            "description": "כמה פעמים הועברה למחר"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "taskDate",
+          "status",
+          "priority",
+          "estimatedMinutes",
+          "carriedOverCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateTask": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "להכין דוח לקוח"
+          },
+          "estimatedMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 720,
+            "example": 60,
+            "description": "זמן משוער בדקות"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
+            "description": "ברירת מחדל: MEDIUM"
+          },
+          "taskDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13",
+            "description": "ברירת מחדל: היום"
+          }
+        },
+        "required": [
+          "title",
+          "estimatedMinutes"
+        ]
+      },
+      "UpdateTask": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "להכין דוח לקוח"
+          },
+          "estimatedMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 720,
+            "example": 60,
+            "description": "זמן משוער בדקות"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
+            "description": "LOW = נמוכה · MEDIUM = בינונית · HIGH = גבוהה"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "description": "TODO = לביצוע · IN_PROGRESS = בביצוע · DONE = הושלמה"
+          }
+        }
+      },
+      "TaskPlan": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "ai"
+            ],
+            "description": "מי חישב את התכנון"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "description": "משימות פתוחות, ממוינות לפי סדר ביצוע מומלץ"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          },
+          "availableMinutes": {
+            "type": "integer",
+            "description": "הזמן שנשאר ביום העבודה"
+          },
+          "overloaded": {
+            "type": "boolean"
+          },
+          "overloadMinutes": {
+            "type": "integer"
+          },
+          "suggestedToMove": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "מזהי משימות שמומלץ להעביר למחר"
+          },
+          "message": {
+            "type": "string",
+            "example": "יש לך 9.5 שעות משימות ונשארו 6 שעות. מומלץ להעביר 2 משימות בעדיפות נמוכה למחר."
+          }
+        },
+        "required": [
+          "date",
+          "source",
+          "tasks",
+          "totalMinutes",
+          "availableMinutes",
+          "overloaded",
+          "overloadMinutes",
+          "suggestedToMove",
+          "message"
+        ]
+      },
+      "CurrentPulse": {
+        "type": "object",
+        "properties": {
+          "pulse": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "question": {
+                "type": "string",
+                "example": "על מה את/ה עובד/ת עכשיו?"
+              },
+              "openedAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "secondsLeft": {
+                "type": "integer",
+                "example": 154
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "openedAt",
+              "expiresAt",
+              "secondsLeft"
+            ],
+            "description": "null = אין בדיקה פתוחה כרגע"
+          }
+        },
+        "required": [
+          "pulse"
+        ]
+      },
+      "PulseResponse": {
+        "type": "object",
+        "properties": {
+          "responseText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "מתקנת באג במסך הנוכחות"
+          }
+        },
+        "required": [
+          "responseText"
+        ]
+      },
+      "Pulse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "scheduledAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ANSWERED",
+              "MISSED",
+              "CANCELLED"
+            ],
+            "description": "OPEN = פתוחה לתשובה · ANSWERED = נענתה · MISSED = לא נענתה בזמן · CANCELLED = בוטלה (לא היית במשמרת באותו רגע)"
+          },
+          "answeredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "responseText": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "scheduledAt",
+          "status",
+          "answeredAt",
+          "responseText"
+        ]
+      },
+      "RedDot": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-10-12"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "missedCount": {
+            "type": "integer",
+            "example": 2
+          }
+        },
+        "required": [
+          "date",
+          "user",
+          "missedCount"
+        ]
+      },
+      "CorrectionQuota": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "ראש צוות — ללא הגבלה"
+          },
+          "limit": {
+            "type": "integer",
+            "example": 2
+          },
+          "used": {
+            "type": "integer",
+            "example": 1
+          },
+          "remaining": {
+            "type": "integer",
+            "example": 1
+          },
+          "weekStart": {
+            "type": "string",
+            "example": "2026-10-11"
+          }
+        },
+        "required": [
+          "unlimited",
+          "limit",
+          "used",
+          "remaining",
+          "weekStart"
+        ]
+      },
+      "TimeCorrection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "workDate": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "newClockIn": {
+            "type": "string",
+            "nullable": true
+          },
+          "newClockInTime": {
+            "type": "string",
+            "nullable": true,
+            "example": "09:00"
+          },
+          "newClockOut": {
+            "type": "string",
+            "nullable": true
+          },
+          "newClockOutTime": {
+            "type": "string",
+            "nullable": true,
+            "example": "17:00"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "OFFICE",
+              "HOME",
+              null
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SELF",
+              "REQUEST"
+            ],
+            "description": "SELF = תיקון עצמי שנכנס מיד · REQUEST = בקשה לאישור"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "units": {
+            "type": "integer",
+            "description": "כמה תיקונים זה צורך מהמכסה השבועית"
+          },
+          "reviewedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user",
+          "workDate",
+          "sessionId",
+          "newClockIn",
+          "newClockInTime",
+          "newClockOut",
+          "newClockOutTime",
+          "location",
+          "reason",
+          "kind",
+          "status",
+          "units",
+          "reviewedBy",
+          "reviewedAt",
+          "createdAt"
+        ]
+      },
+      "CreateCorrection": {
+        "type": "object",
+        "properties": {
+          "workDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13"
+          },
+          "sessionId": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "קטע נוכחות קיים לתיקון. בלי sessionId = הוספת יום/קטע חסר (חובה גם כניסה וגם יציאה)"
+          },
+          "newClockIn": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "09:00",
+            "description": "שעת כניסה מתוקנת (שעון ישראל)"
+          },
+          "newClockOut": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "17:00",
+            "description": "שעת יציאה מתוקנת (שעון ישראל)"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "OFFICE",
+              "HOME"
+            ],
+            "description": "רק בהוספת קטע חדש. ברירת מחדל: OFFICE"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 300,
+            "example": "שכחתי ללחוץ יציאה"
+          }
+        },
+        "required": [
+          "workDate",
+          "reason"
+        ]
+      },
+      "ReviewDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "SickNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "fromDate": {
+            "type": "string",
+            "example": "2026-10-11"
+          },
+          "toDate": {
+            "type": "string",
+            "example": "2026-10-12"
+          },
+          "days": {
+            "type": "integer",
+            "example": 2
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileName": {
+            "type": "string",
+            "example": "sick-note.pdf"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "fileSize": {
+            "type": "integer"
+          },
+          "fileUrl": {
+            "type": "string",
+            "example": "/api/sick-notes/3/file",
+            "description": "צפייה בקובץ — דורש Bearer Token"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "reviewedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user",
+          "fromDate",
+          "toDate",
+          "days",
+          "note",
+          "fileName",
+          "mimeType",
+          "fileSize",
+          "fileUrl",
+          "status",
+          "reviewedBy",
+          "reviewedAt",
+          "createdAt"
+        ]
+      },
+      "SickNoteUpload": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "JPG / PNG / PDF עד 5MB"
+          },
+          "fromDate": {
+            "type": "string",
+            "example": "2026-10-11"
+          },
+          "toDate": {
+            "type": "string",
+            "example": "2026-10-12"
+          },
+          "note": {
+            "type": "string",
+            "example": "שפעת"
+          }
+        },
+        "required": [
+          "file",
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "SickNoteReview": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "PaySummary": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "salary": {
+            "type": "number",
+            "nullable": true,
+            "example": 55,
+            "description": "שכר שעתי"
+          },
+          "salaryMissing": {
+            "type": "boolean",
+            "description": "true = להציג \"נתוני השכר עדיין לא זמינים\""
+          },
+          "workedDays": {
+            "type": "integer",
+            "example": 9
+          },
+          "regularHours": {
+            "type": "number",
+            "example": 70.5
+          },
+          "overtimeHours": {
+            "type": "number",
+            "example": 3.25
+          },
+          "basePay": {
+            "type": "number",
+            "nullable": true,
+            "example": 3877.5,
+            "description": "null = השכר השעתי עוד לא נקבע"
+          },
+          "overtimePay": {
+            "type": "number",
+            "nullable": true,
+            "example": 223.44,
+            "description": "null = השכר השעתי עוד לא נקבע"
+          },
+          "bonus": {
+            "type": "number",
+            "nullable": true,
+            "example": 0,
+            "description": "בונוס ראש צוות (5% משכר העובדים). לעובד תמיד 0"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "example": 4100.94,
+            "description": "null = השכר השעתי עוד לא נקבע"
+          },
+          "isLocked": {
+            "type": "boolean",
+            "description": "true = חודש נעול, הסכום סופי"
+          },
+          "isCurrentMonth": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "salary",
+          "salaryMissing",
+          "workedDays",
+          "regularHours",
+          "overtimeHours",
+          "basePay",
+          "overtimePay",
+          "bonus",
+          "total",
+          "isLocked",
+          "isCurrentMonth"
+        ]
+      },
+      "TeamPayroll": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/PaySummary"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/UserSummary"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "EMPLOYEE",
+                        "TEAM_LEADER"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "user",
+                    "role"
+                  ]
+                }
+              ]
+            }
+          },
+          "employeesTotal": {
+            "type": "number",
+            "description": "סה\"כ שכר העובדים"
+          },
+          "leaderBonus": {
+            "type": "number",
+            "description": "5% מסה\"כ שכר העובדים"
+          },
+          "teamTotal": {
+            "type": "number",
+            "description": "סה\"כ כולל ראש הצוות"
+          },
+          "membersMissingSalary": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "isLocked",
+          "members",
+          "employeesTotal",
+          "leaderBonus",
+          "teamTotal",
+          "membersMissingSalary"
+        ]
+      },
+      "LockMonthRequest": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-10"
+          }
+        },
+        "required": [
+          "month"
+        ]
+      },
+      "MonthLock": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-09"
+          },
+          "lockedAt": {
+            "type": "string"
+          },
+          "lockedBy": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        },
+        "required": [
+          "month",
+          "lockedAt",
+          "lockedBy"
+        ]
+      },
+      "NonWorkingDay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-09-22"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "HOLIDAY",
+              "VACATION",
+              "STUDY_DAY"
+            ],
+            "description": "HOLIDAY = חג · VACATION = חופשה מרוכזת · STUDY_DAY = יום עיון"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "type",
+          "note"
+        ]
+      },
+      "CreateNonWorkingDays": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13"
+          },
+          "toDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13",
+            "description": "לטווח ימים. בלי toDate = יום אחד"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "HOLIDAY",
+              "VACATION",
+              "STUDY_DAY"
+            ],
+            "description": "HOLIDAY = חג · VACATION = חופשה מרוכזת · STUDY_DAY = יום עיון"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "ראש השנה"
+          }
+        },
+        "required": [
+          "fromDate",
+          "type"
+        ]
+      },
+      "UpdateNonWorkingDay": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "HOLIDAY",
+              "VACATION",
+              "STUDY_DAY"
+            ],
+            "description": "HOLIDAY = חג · VACATION = חופשה מרוכזת · STUDY_DAY = יום עיון"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "ראש השנה"
+          }
+        }
+      },
+      "Announcement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content",
+          "expiresAt",
+          "isActive",
+          "author",
+          "createdAt"
+        ]
+      },
+      "CreateAnnouncement": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "example": "ישיבת צוות"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 1000,
+            "example": "מחר ישיבת צוות ב-10:00 בחדר הישיבות."
+          },
+          "expiresAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13",
+            "description": "אחרי התאריך הזה ההודעה לא מוצגת לעובדים"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      },
+      "UpdateAnnouncement": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "example": "ישיבת צוות"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 1000,
+            "example": "מחר ישיבת צוות ב-10:00 בחדר הישיבות."
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "example": "2026-10-13",
+            "description": "אחרי התאריך הזה ההודעה לא מוצגת לעובדים"
+          }
+        }
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "System — מערכת"
+        ],
+        "summary": "בדיקת בריאות השרת ומסד הנתונים",
+        "description": "🔓 פתוח — לא נדרש טוקן.\n\nמחזיר 503 אם אין חיבור למסד הנתונים.",
+        "responses": {
+          "200": {
+            "description": "השרת פעיל",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth — התחברות"
+        ],
+        "summary": "הרשמה",
+        "description": "🔓 פתוח — לא נדרש טוקן.\n\nראש צוות: `role: \"TEAM_LEADER\"` + `teamName` + `salary` (שכר שעתי) → נוצר צוות חדש עם קוד הצטרפות.\n\nעובד: `role: \"EMPLOYEE\"` + `joinCode` → מצטרף לצוות. לעובד אין שדה שכר.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RegisterTeamLeader"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RegisterEmployee"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "role",
+                  "mapping": {
+                    "TEAM_LEADER": "#/components/schemas/RegisterTeamLeader",
+                    "EMPLOYEE": "#/components/schemas/RegisterEmployee"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "נרשם בהצלחה — מוחזר טוקן",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth — התחברות"
+        ],
+        "summary": "התחברות וקבלת JWT",
+        "description": "🔓 פתוח — לא נדרש טוקן.\n\nמחזיר `token` — יש להדביק אותו בכפתור **Authorize**.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "התחברות הצליחה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth — התחברות"
+        ],
+        "summary": "פרטי המשתמש המחובר",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "פרטי המשתמש והצוות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/team": {
+      "get": {
+        "tags": [
+          "Team — צוות"
+        ],
+        "summary": "פרטי הצוות שלי",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nראש הצוות מקבל גם את `joinCode` כדי לשלוח לעובדים חדשים.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "פרטי הצוות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/team/members": {
+      "get": {
+        "tags": [
+          "Team — צוות"
+        ],
+        "summary": "רשימת עובדי הצוות",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nעובדים בלי שכר שעתי מופיעים ראשונים (`salaryMissing: true`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "true = רק עובדים בלי שכר שעתי"
+            },
+            "required": false,
+            "description": "true = רק עובדים בלי שכר שעתי",
+            "name": "missingSalary",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימת העובדים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamMember"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/team/members/{id}/salary": {
+      "patch": {
+        "tags": [
+          "Team — צוות"
+        ],
+        "summary": "עדכון שכר שעתי של עובד בצוות (או של ראש הצוות עצמו)",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSalary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "השכר עודכן",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "salary": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "salary"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/today": {
+      "get": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "מצב הנוכחות שלי היום (לכפתורי כניסה/יציאה)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "מצב נוכחי",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceToday"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/clock-in": {
+      "post": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "כניסה (גם \"חזרה\" אחרי עצירה זמנית או השלמה בערב)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nהשעה נלקחת **משעון השרת בלבד** — הלקוח לא שולח שעה.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "נרשמה כניסה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/pause": {
+      "post": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "עצירה זמנית (זמינות חלקית) — עוצר את ספירת השעות",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nהשעה נלקחת **משעון השרת בלבד** — הלקוח לא שולח שעה. לחזרה — שולחים שוב clock-in.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "נרשמה עצירה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/clock-out": {
+      "post": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "יציאה + סיכום יומי (עד 2 שורות)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nהשעה נלקחת **משעון השרת בלבד** — הלקוח לא שולח שעה. אפשר לצאת גם ממצב עצירה זמנית.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockOutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "נרשמה יציאה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/calendar": {
+      "get": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "לוח שנה חודשי — סטטוס לכל יום",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nמתאים ללוח שנה (react-calendar) או לרשימה. סטטוסים: WORKED דווח · IN_PROGRESS במשמרת עכשיו · MISSING חסר · MISSING_EXIT חסרה יציאה · SICK מחלה מאושרת · NON_WORKING חג/חופשה/יום עיון · WEEKEND שישי-שבת · FUTURE עתידי · NOT_STARTED היום, עוד לא נכנס · BEFORE_JOIN לפני ההרשמה.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "description": "ברירת מחדל: החודש הנוכחי"
+            },
+            "required": false,
+            "description": "ברירת מחדל: החודש הנוכחי",
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ימי החודש",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceCalendar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/missing": {
+      "get": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "חורים בדיווח בחודש (התרעה חכמה)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "description": "ברירת מחדל: החודש הנוכחי"
+            },
+            "required": false,
+            "description": "ברירת מחדל: החודש הנוכחי",
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ימים עם חור",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "WORKED",
+                          "IN_PROGRESS",
+                          "MISSING",
+                          "MISSING_EXIT",
+                          "SICK",
+                          "NON_WORKING",
+                          "WEEKEND",
+                          "FUTURE",
+                          "NOT_STARTED",
+                          "BEFORE_JOIN"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "status"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/team": {
+      "get": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "נוכחות צוותית — חיפוש, סינון ומיון",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nשורה לכל עובד ולכל יום עבודה בטווח (כולל ימים חסרים). כולל סיכומים יומיים. ראש הצוות רואה רק את הצוות שלו. טווח מקסימלי: 62 ימים.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: היום"
+            },
+            "required": false,
+            "description": "ברירת מחדל: היום",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: כמו from"
+            },
+            "required": false,
+            "description": "ברירת מחדל: כמו from",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true
+            },
+            "required": false,
+            "name": "userId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OFFICE",
+                "HOME"
+              ],
+              "description": "OFFICE = משרד, HOME = בית"
+            },
+            "required": false,
+            "description": "OFFICE = משרד, HOME = בית",
+            "name": "location",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "חיפוש לפי שם עובד"
+            },
+            "required": false,
+            "description": "חיפוש לפי שם עובד",
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "date",
+                "name",
+                "clockIn",
+                "workedMinutes"
+              ],
+              "default": "date"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "ברירת מחדל: desc לתאריך, asc לשאר"
+            },
+            "required": false,
+            "description": "ברירת מחדל: desc לתאריך, asc לשאר",
+            "name": "order",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "שורות נוכחות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamAttendanceRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/team/now": {
+      "get": {
+        "tags": [
+          "Attendance — נוכחות"
+        ],
+        "summary": "מי במשמרת עכשיו",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "מצב כל עובד",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamMemberNow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "רשימת המשימות שלי — חיפוש, סינון ומיון",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nהמשימות **פרטיות** — כל משתמש רואה רק את שלו. גם ראש הצוות לא רואה משימות של עובדים.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: היום"
+            },
+            "required": false,
+            "description": "ברירת מחדל: היום",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "true = חיפוש בכל התאריכים (מתעלם מ-date)"
+            },
+            "required": false,
+            "description": "true = חיפוש בכל התאריכים (מתעלם מ-date)",
+            "name": "allDates",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TODO",
+                "IN_PROGRESS",
+                "DONE"
+              ],
+              "description": "TODO = לביצוע · IN_PROGRESS = בביצוע · DONE = הושלמה"
+            },
+            "required": false,
+            "description": "TODO = לביצוע · IN_PROGRESS = בביצוע · DONE = הושלמה",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ],
+              "description": "LOW = נמוכה · MEDIUM = בינונית · HIGH = גבוהה"
+            },
+            "required": false,
+            "description": "LOW = נמוכה · MEDIUM = בינונית · HIGH = גבוהה",
+            "name": "priority",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "description": "חיפוש בכותרת"
+            },
+            "required": false,
+            "description": "חיפוש בכותרת",
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "priority",
+                "createdAt",
+                "estimatedMinutes",
+                "title",
+                "taskDate"
+              ],
+              "default": "priority"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "ברירת מחדל: desc לעדיפות, asc לשאר"
+            },
+            "required": false,
+            "description": "ברירת מחדל: desc לעדיפות, asc לשאר",
+            "name": "order",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "המשימות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "הוספת משימה",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nאם לא נשלח `taskDate` — המשימה נוספת להיום.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "המשימה נוצרה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/{id}": {
+      "patch": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "עריכת משימה / שינוי סטטוס",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "המשימה עודכנה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "מחיקת משימה",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "נמחקה"
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/{id}/carry-over": {
+      "post": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "העברת משימה ליום העבודה הבא",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nמדלג על שישי-שבת. מעלה את `carriedOverCount` ב-1.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "המשימה הועברה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/plan": {
+      "get": {
+        "tags": [
+          "Tasks — משימות (פרטי)"
+        ],
+        "summary": "יועץ משימות — סדר מומלץ ואזהרת עומס",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nממיין את המשימות הפתוחות לפי עדיפות, מחשב את סך הזמן המשוער מול הזמן שנשאר ביום (8 שעות פחות מה שכבר עבדת), וממליץ אילו משימות להעביר למחר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: היום"
+            },
+            "required": false,
+            "description": "ברירת מחדל: היום",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "תכנון היום",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pulses/current": {
+      "get": {
+        "tags": [
+          "Pulses — דופק"
+        ],
+        "summary": "האם יש בדיקת דופק פתוחה עכשיו?",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nאתר ה-React שואל את הכתובת הזו כל 30–60 שניות בזמן שהעובד במשמרת. אם `pulse` אינו null — מציגים חלון עם השאלה וטיימר. בכל יום נקבעות 2 בדיקות בזמנים אקראיים בכניסה הראשונה (רק לעובדים, לא לראש צוות).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "בדיקה פתוחה או null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentPulse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pulses/{id}/respond": {
+      "post": {
+        "tags": [
+          "Pulses — דופק"
+        ],
+        "summary": "מענה לבדיקת דופק (תוך 3 דקות)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PulseResponse"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "נענה בהצלחה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ANSWERED"
+                      ]
+                    },
+                    "answeredAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "answeredAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "פג הזמן לביצוע הפעולה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pulses/mine": {
+      "get": {
+        "tags": [
+          "Pulses — דופק"
+        ],
+        "summary": "הבדיקות שלי והתשובות שלי ביום מסוים",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nבדיקות עתידיות לא מוצגות (כדי שהזמן יישאר אקראי). התשובות גלויות רק לעובד עצמו.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: היום"
+            },
+            "required": false,
+            "description": "ברירת מחדל: היום",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "הבדיקות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pulse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pulses/red-dots": {
+      "get": {
+        "tags": [
+          "Pulses — דופק"
+        ],
+        "summary": "נקודות אדומות — עובדים שפספסו את שתי הבדיקות ביום",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nראש הצוות **לא** רואה תשובות ולא רואה פספוס בודד — רק ימים שבהם כל הבדיקות פוספסו.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: היום"
+            },
+            "required": false,
+            "description": "ברירת מחדל: היום",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+              "example": "2026-10-13",
+              "description": "ברירת מחדל: כמו from"
+            },
+            "required": false,
+            "description": "ברירת מחדל: כמו from",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "נקודות אדומות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedDot"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections/quota": {
+      "get": {
+        "tags": [
+          "Corrections — תיקון שעות"
+        ],
+        "summary": "כמה תיקונים עצמיים נשארו לי השבוע",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nעד 2 תיקונים בשבוע (ראשון–שבת). שינוי שעת כניסה = 1, שעת יציאה = 1.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "מכסה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionQuota"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections": {
+      "post": {
+        "tags": [
+          "Corrections — תיקון שעות"
+        ],
+        "summary": "תיקון שעות (עצמי או בקשה לאישור)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nאם נשארה מכסה — התיקון נכנס מיד (`kind: SELF, status: APPLIED`). אם לא — נוצרת בקשה לראש הצוות (`kind: REQUEST, status: PENDING`). לא ניתן לתקן חודש נעול (409 MONTH_LOCKED).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCorrection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "התיקון נקלט",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeCorrection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections/mine": {
+      "get": {
+        "tags": [
+          "Corrections — תיקון שעות"
+        ],
+        "summary": "התיקונים והבקשות שלי",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimeCorrection"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections/team": {
+      "get": {
+        "tags": [
+          "Corrections — תיקון שעות"
+        ],
+        "summary": "בקשות ותיקונים של הצוות",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\n`?status=PENDING` = בקשות שממתינות לאישור. `?kind=SELF` = יומן תיקונים עצמיים.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SELF",
+                "REQUEST"
+              ],
+              "description": "SELF = יומן תיקונים עצמיים · REQUEST = בקשות"
+            },
+            "required": false,
+            "description": "SELF = יומן תיקונים עצמיים · REQUEST = בקשות",
+            "name": "kind",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimeCorrection"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corrections/{id}/review": {
+      "patch": {
+        "tags": [
+          "Corrections — תיקון שעות"
+        ],
+        "summary": "אישור או דחייה של בקשת תיקון",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "הבקשה טופלה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeCorrection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sick-notes": {
+      "post": {
+        "tags": [
+          "Sick notes — אישורי מחלה"
+        ],
+        "summary": "העלאת אישור מחלה",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nנשלח כ-`multipart/form-data` (ב-React: `FormData`). שדה הקובץ נקרא `file`. ימי מחלה מאושרים לא נחשבים חור, ואינם בתשלום.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SickNoteUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "האישור הועלה וממתין לראש הצוות",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SickNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "הקובץ גדול מדי",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sick-notes/mine": {
+      "get": {
+        "tags": [
+          "Sick notes — אישורי מחלה"
+        ],
+        "summary": "אישורי המחלה שלי",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה (בלי תוכן הקובץ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SickNote"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sick-notes/team": {
+      "get": {
+        "tags": [
+          "Sick notes — אישורי מחלה"
+        ],
+        "summary": "אישורי המחלה של הצוות",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nממתינים ראשונים.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SickNote"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sick-notes/{id}/file": {
+      "get": {
+        "tags": [
+          "Sick notes — אישורי מחלה"
+        ],
+        "summary": "צפייה בקובץ האישור",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nמותר לבעל האישור ולראש הצוות שלו בלבד.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "הקובץ עצמו",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sick-notes/{id}/review": {
+      "patch": {
+        "tags": [
+          "Sick notes — אישורי מחלה"
+        ],
+        "summary": "אישור או דחייה של אישור מחלה",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SickNoteReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "טופל",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SickNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salary/me": {
+      "get": {
+        "tags": [
+          "Salary — שכר"
+        ],
+        "summary": "השכר שלי לחודש",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.\n\nחישוב: שעות רגילות (עד 8 ביום) × שכר שעתי + שעות נוספות × שכר שעתי × 125%. ראש צוות מקבל בנוסף בונוס של 5% מסך שכר העובדים בצוות. ימי מחלה אינם בתשלום.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "description": "ברירת מחדל: החודש הנוכחי"
+            },
+            "required": false,
+            "description": "ברירת מחדל: החודש הנוכחי",
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "סיכום שכר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaySummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salary/me/history": {
+      "get": {
+        "tags": [
+          "Salary — שכר"
+        ],
+        "summary": "היסטוריית השכר שלי (עד 24 חודשים)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "חודש לחודש, מהחדש לישן",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaySummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salary/team": {
+      "get": {
+        "tags": [
+          "Salary — שכר"
+        ],
+        "summary": "דוח שכר צוותי",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nחישוב: שעות רגילות (עד 8 ביום) × שכר שעתי + שעות נוספות × שכר שעתי × 125%. ראש צוות מקבל בנוסף בונוס של 5% מסך שכר העובדים בצוות. ימי מחלה אינם בתשלום.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "description": "ברירת מחדל: החודש הנוכחי"
+            },
+            "required": false,
+            "description": "ברירת מחדל: החודש הנוכחי",
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "שכר כל העובדים וסיכומים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPayroll"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salary/locks": {
+      "post": {
+        "tags": [
+          "Salary — שכר"
+        ],
+        "summary": "נעילת חודש (סגירת חודש קלנדרי)",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nרק חודש שהסתיים. אחרי הנעילה אי אפשר לתקן שעות באותו חודש, והשכר נשמר קבוע גם אם השכר השעתי ישתנה.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockMonthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "החודש ננעל — מוחזר הדוח הסופי",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPayroll"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "התנגשות עם המצב הקיים",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Salary — שכר"
+        ],
+        "summary": "חודשים נעולים",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthLock"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/non-working-days": {
+      "get": {
+        "tags": [
+          "Non-working days — ימים מיוחדים"
+        ],
+        "summary": "ימים בלי חובת עבודה בצוות שלי (חגים, חופשות, ימי עיון)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "description": "ברירת מחדל: החודש הנוכחי"
+            },
+            "required": false,
+            "description": "ברירת מחדל: החודש הנוכחי",
+            "name": "month",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "רשימה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NonWorkingDay"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Non-working days — ימים מיוחדים"
+        ],
+        "summary": "סימון יום או טווח ימים",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.\n\nימים אלה לא נחשבים חור בנוכחות. אם יום כבר מסומן — הוא מתעדכן.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNonWorkingDays"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "הימים שנשמרו",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NonWorkingDay"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/non-working-days/{id}": {
+      "patch": {
+        "tags": [
+          "Non-working days — ימים מיוחדים"
+        ],
+        "summary": "עריכת יום מיוחד",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNonWorkingDay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "עודכן",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonWorkingDay"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Non-working days — ימים מיוחדים"
+        ],
+        "summary": "מחיקת יום מיוחד",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "נמחק"
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/announcements": {
+      "get": {
+        "tags": [
+          "Announcements — הודעות לצוות"
+        ],
+        "summary": "הודעות פעילות לצוות שלי (לדף הבית)",
+        "description": "🔑 נדרש Bearer Token של כל משתמש מחובר.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "ראש צוות בלבד: true = גם הודעות שפג תוקפן"
+            },
+            "required": false,
+            "description": "ראש צוות בלבד: true = גם הודעות שפג תוקפן",
+            "name": "all",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "הודעות, מהחדשה לישנה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Announcement"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Announcements — הודעות לצוות"
+        ],
+        "summary": "הודעה חדשה לצוות",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "נוצרה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/announcements/{id}": {
+      "patch": {
+        "tags": [
+          "Announcements — הודעות לצוות"
+        ],
+        "summary": "עריכת הודעה",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAnnouncement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "עודכנה",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Announcements — הודעות לצוות"
+        ],
+        "summary": "מחיקת הודעה",
+        "description": "👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "example": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "נמחקה"
+          },
+          "400": {
+            "description": "נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "אין טוקן / טוקן לא תקין / פג תוקף (TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "אין הרשאה — הפעולה מיועדת לראש צוות בלבד (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "לא נמצא, או שייך למשתמש אחר",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+/* הודעה על בקשה שנדחתה, בשורת היום בטבלת הנוכחות (תוספת של Claude) */
+.rejected-note {
+  max-width: 220px;
+  margin: 4px 0 0;
+  color: var(--alert-red, #d92d3a);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}

@@ -1,0 +1,83 @@
+/* בדיקות זמינות ונקודות אדומות (תוספת של Claude) */
+
+.pulse-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 5, 7, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+.pulse-dialog {
+  width: min(420px, 100%);
+  padding: 28px 28px 22px;
+  border: 1px solid #2c2540;
+  border-radius: 28px;
+  background: radial-gradient(130% 70% at 50% 0%, rgba(142, 61, 255, 0.35), transparent 70%), #0f0c17;
+  color: #f4f1fa;
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: pulse-in 0.25s ease-out;
+}
+
+@keyframes pulse-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.pulse-timer {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0f0c17 82%, transparent 84%),
+    conic-gradient(#b98cff calc(var(--progress) * 100%), #2c2540 0);
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse-kicker { margin: 0; color: #c9a8ff; font-size: 0.85rem; font-weight: 700; }
+.pulse-question { margin: 4px 0 18px; font-size: 1.35rem; font-weight: 800; }
+.pulse-privacy { margin: 12px 0 0; color: #a9a1bc; font-size: 0.8rem; }
+
+.red-dots {
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.red-dots .section-title { margin-top: 0; }
+.red-dots-clear, .red-dots-note { margin: 0; color: var(--muted); }
+.red-dots-note { margin-bottom: 12px; }
+.red-dots-list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.red-dots-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 77, 109, 0.1);
+  color: var(--heading);
+  font-weight: 700;
+}
+
+.red-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff4d6d;
+  box-shadow: 0 0 10px #ff4d6d;
+}
+
+.red-dots-count { color: var(--danger-text); font-size: 0.8rem; font-weight: 500; }
