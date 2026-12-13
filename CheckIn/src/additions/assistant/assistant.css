@@ -182,3 +182,5 @@
 }
 
 .assistant-links a:hover { background: #a86eff; color: #fff; }
+
+.assistant-bubble a[target='_blank'] { color: #d9c4ff; overflow-wrap: anywhere; }

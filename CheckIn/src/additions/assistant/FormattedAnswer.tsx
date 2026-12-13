@@ -24,9 +24,17 @@ function toBlocks(text: string): Block[] {
     return blocks;
 }
 
-/** **bold** → <strong>, without injecting HTML. */
+const URL_PATTERN = /(https?:\/\/[^\s)\]]+[^\s)\].,])/g;
+
+/** Web addresses become links and **bold** becomes <strong>, without injecting HTML. */
 function withBold(line: string) {
-    return line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+    return line.split(URL_PATTERN).map((part, i) =>
+        i % 2 ? (
+            <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a>
+        ) : (
+            part.split(/\*\*(.+?)\*\*/g).map((piece, j) => (j % 2 ? <strong key={`${i}-${j}`}>{piece}</strong> : piece))
+        ),
+    );
 }
 
 export default function FormattedAnswer({ text }: { text: string }) {
