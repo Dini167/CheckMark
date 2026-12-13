@@ -1,0 +1,45 @@
+export type Asker = 'GUEST' | 'EMPLOYEE' | 'TEAM_LEADER';
+
+export interface PageLink {
+    label: string;
+    path: string;
+}
+
+interface Page extends PageLink {
+    /** Words that show the answer (or the question) is about this page. */
+    keywords: string[];
+    /** Who can open the page. */
+    for: Asker[];
+}
+
+const PAGES: Page[] = [
+    { label: 'להרשמה', path: '/register', keywords: ['הרשמה', 'להירשם', 'נרשמים', 'הירשם', 'חשבון חדש'], for: ['GUEST'] },
+    { label: 'להתחברות', path: '/login', keywords: ['התחברות', 'להתחבר', 'מתחברים', 'נכנסים לאתר', 'כניסה לאתר', 'משתמשי דמו'], for: ['GUEST'] },
+    { label: 'לדף הבית', path: '/employee', keywords: ['דף הבית', 'כניסה מהמשרד', 'כניסה מהבית', 'הפסקה', 'סיום יום'], for: ['EMPLOYEE'] },
+    { label: 'לדף הבית', path: '/team-leader', keywords: ['דף הבית', 'כניסה מהמשרד', 'כניסה מהבית', 'הפסקה', 'סיום יום'], for: ['TEAM_LEADER'] },
+    { label: 'להנוכחות שלי', path: '/employee/attendance', keywords: ['הנוכחות שלי', 'תיקון', 'יציאה חסרה', 'אישור מחלה', 'הבקשות שלי'], for: ['EMPLOYEE', 'TEAM_LEADER'] },
+    { label: 'להשכר שלי', path: '/employee/salary', keywords: ['השכר שלי', 'שכר', 'שעות נוספות'], for: ['EMPLOYEE', 'TEAM_LEADER'] },
+    { label: 'לניהול עובדים', path: '/team-leader/members', keywords: ['ניהול עובדים', 'קוד הצטרפות', 'שכר שעתי', 'עובדי הצוות'], for: ['TEAM_LEADER'] },
+    { label: 'למי במשמרת', path: '/team-leader/attendance', keywords: ['מי במשמרת', 'נקודה אדומה', 'נקודות אדומות'], for: ['TEAM_LEADER'] },
+    { label: 'לדוח נוכחות', path: '/team-leader/report', keywords: ['דוח נוכחות', 'דוח הנוכחות'], for: ['TEAM_LEADER'] },
+    { label: 'לבקשות לתיקון שעות', path: '/team-leader/correction-requests', keywords: ['בקשות לתיקון', 'בקשת תיקון', 'אישור בקשות'], for: ['TEAM_LEADER'] },
+    { label: 'לאישורי מחלה', path: '/team-leader/sick-notes', keywords: ['אישורי מחלה', 'אישור מחלה'], for: ['TEAM_LEADER'] },
+];
+
+const MAX_LINKS = 3;
+
+/** The pages the answer talks about, in the order they appear, limited to those the asker can open. */
+export function findPageLinks(question: string, answer: string, asker: Asker): PageLink[] {
+    const text = `${answer}\n${question}`;
+    return PAGES.filter((page) => page.for.includes(asker))
+        .map((page) => ({ page, position: Math.min(...page.keywords.map((k) => indexOrEnd(text, k))) }))
+        .filter(({ position }) => position < text.length)
+        .sort((a, b) => a.position - b.position)
+        .slice(0, MAX_LINKS)
+        .map(({ page }) => ({ label: page.label, path: page.path }));
+}
+
+function indexOrEnd(text: string, word: string) {
+    const index = text.indexOf(word);
+    return index === -1 ? text.length : index;
+}

@@ -166,3 +166,19 @@
 .assistant-form button:disabled { opacity: 0.45; cursor: default; }
 
 @media print { .assistant { display: none; } }
+
+/* quick links to the pages the answer talks about */
+.assistant-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.assistant-links:empty { display: none; }
+
+.assistant-links a {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(168, 110, 255, 0.16);
+  color: #d9c4ff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.assistant-links a:hover { background: #a86eff; color: #fff; }

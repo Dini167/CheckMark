@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
+import { Link } from 'react-router';
+import { useAuth } from '../../hooks/useAuth';
 import { askAssistant } from './assistantApi';
+import { findPageLinks } from './pageLinks';
+import type { Asker } from './pageLinks';
 import FormattedAnswer from './FormattedAnswer';
 import './assistant.css';
 
@@ -20,6 +24,8 @@ export default function AssistantWidget() {
     const conversationId = useRef(crypto.randomUUID());
     const request = useRef<AbortController | null>(null);
     const listEnd = useRef<HTMLDivElement>(null);
+    const { user, token } = useAuth();
+    const asker: Asker = user && token ? user.role : 'GUEST';
 
     useEffect(() => {
         listEnd.current?.scrollIntoView({ block: 'end' });
@@ -96,6 +102,13 @@ export default function AssistantWidget() {
                             <div key={i} className={`assistant-bubble assistant-bubble-${message.author}`}>
                                 {message.author === 'user' ? message.text : <FormattedAnswer text={message.text} />}
                                 {message.author === 'assistant' && !message.text && <span className="assistant-typing" aria-label="העוזר כותב" />}
+                                {message.author === 'assistant' && !(isAnswering && i === messages.length - 1) && (
+                                    <div className="assistant-links">
+                                        {findPageLinks(messages[i - 1].text, message.text, asker).map((link) => (
+                                            <Link key={link.path} to={link.path}>{link.label} ←</Link>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         ))}
                         <div ref={listEnd} />
