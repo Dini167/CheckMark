@@ -29,7 +29,7 @@ services:
       - key: JWT_EXPIRES_IN
         value: 12h
       - key: CORS_ORIGINS
-        value: https://checkmark.onrender.com
+        value: https://checkmark-zf5c.onrender.com
       - key: APP_TIMEZONE
         value: Asia/Jerusalem
 
@@ -56,7 +56,7 @@ services:
           name: checkmark-server
           envVarKey: JWT_SECRET
       - key: ASSISTANT_ALLOWED_ORIGINS
-        value: https://checkmark.onrender.com
+        value: https://checkmark-zf5c.onrender.com
 
   - type: web
     name: checkmark
