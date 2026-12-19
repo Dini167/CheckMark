@@ -85,6 +85,19 @@ export async function createSickNote(
     throw badRequest(`אישור מחלה יכול לכסות עד ${rules.sickNoteMaxDays} ימים`, 'RANGE_TOO_LARGE');
   }
 
+  // תוספת של Claude: לא שומרים שוב אישור שכבר ממתין לאותם תאריכים (למשל אחרי כמה לחיצות על "שליחה")
+  const pendingForSameDays = await prisma.sickNote.count({
+    where: {
+      userId: user.id,
+      status: 'PENDING',
+      fromDate: { lte: keyToDb(input.toDate) },
+      toDate: { gte: keyToDb(input.fromDate) },
+    },
+  });
+  if (pendingForSameDays > 0) {
+    throw conflict('כבר נשלח אישור מחלה לתאריכים האלה, והוא ממתין לאישור ראש הצוות', 'SICK_NOTE_PENDING');
+  }
+
   const created = await prisma.sickNote.create({
     data: {
       userId: user.id,

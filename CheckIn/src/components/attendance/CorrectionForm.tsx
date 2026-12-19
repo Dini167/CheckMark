@@ -8,7 +8,7 @@ import { createCorrection } from "../../api/correctionsApi";
 import { ApiError } from "../../api/ApiError";
 
 export default function CorrectionForm({ day, onSuccess }: { day: CalendarDay, onSuccess: () => void }) {
-    const { setError, register, handleSubmit, formState: { errors } } = useForm<{ reason: string, newClockIn?: string, newClockOut: string, location?: string }>();
+    const { setError, register, handleSubmit, formState: { errors, isSubmitting } } = useForm<{ reason: string, newClockIn?: string, newClockOut: string, location?: string }>();
     const [res, setRes] = useState<CorrectionResult | null>(null);
     const submitCorrection = async (data: { reason: string, newClockIn?: string, newClockOut: string, location?: string }) => {
         const correction: Correction = {
@@ -54,7 +54,8 @@ export default function CorrectionForm({ day, onSuccess }: { day: CalendarDay, o
                     </label></>)}
                 <MyInput label="יציאה חדשה" type="time" {...register("newClockOut", { required: true })} />
 
-                <button className="btn btn-primary w-100" type="submit" disabled={res ? true : false}>שלח תיקון</button>
+                {/* תוספת של Claude: isSubmitting חוסם את הכפתור עד שהשרת עונה, כדי שלחיצות נוספות לא ישלחו שוב */}
+                <button className="btn btn-primary w-100" type="submit" disabled={res ? true : isSubmitting}>שלח תיקון</button>
                 {errors.root && <span className="alert alert-danger d-block py-2 mt-2">{errors.root.message}</span>}
             </form>}
             {
