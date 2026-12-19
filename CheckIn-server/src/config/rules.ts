@@ -2,8 +2,8 @@
  * Business rules — every number the organization might want to change lives here.
  */
 
-// תוספת של Claude: מצב הדגמה. PULSE_DEMO=true מקפיץ את בדיקת הזמינות הראשונה
-// שלוש דקות אחרי הכניסה מהבית, כדי שאפשר יהיה לראות אותה בהצגה. בלי ההגדרה, הכול כרגיל.
+// תוספת של Claude: מצב הדגמה. PULSE_DEMO=true מקפיץ את בדיקות הזמינות דקה וחמש דקות
+// אחרי הכניסה מהבית, כדי שאפשר יהיה לראות אותן ואת הנקודה האדומה בהצגה. בלי ההגדרה, הכול כרגיל.
 const pulseDemo = process.env.PULSE_DEMO === 'true';
 
 export const rules = {
@@ -24,8 +24,8 @@ export const rules = {
   /** Pulses are scheduled inside this window, counted from the first clock-in of the day. */
   pulseWindowStartMinutes: 15,
   pulseWindowEndMinutes: 7 * 60,
-  /** Demo mode only: the first check opens exactly this many minutes after the home clock-in. */
-  demoFirstPulseMinutes: pulseDemo ? 3 : null,
+  /** Demo mode only: each check opens exactly this many minutes after the home clock-in. */
+  demoPulseMinutes: pulseDemo ? [1, 5] : null,
 
   /** Self-service exit-time corrections allowed per week without approval. Any other correction needs approval. */
   selfCorrectionsPerWeek: 1,

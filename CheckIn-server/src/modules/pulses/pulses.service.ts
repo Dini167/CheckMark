@@ -52,9 +52,9 @@ export async function scheduleDailyPulses(event: AppEvents['clockIn']): Promise<
     const usable = Math.max(1, segment - responseMs);
     return new Date(sliceStart + randomInt(usable));
   });
-  // תוספת של Claude: במצב הדגמה הבדיקה הראשונה נקבעת לזמן קבוע אחרי הכניסה; השנייה נשארת אקראית
-  if (rules.demoFirstPulseMinutes !== null) {
-    times[0] = new Date(event.at.getTime() + rules.demoFirstPulseMinutes * 60_000);
+  // תוספת של Claude: במצב הדגמה הבדיקות נקבעות לזמנים קבועים אחרי הכניסה
+  if (rules.demoPulseMinutes !== null) {
+    times.splice(0, times.length, ...rules.demoPulseMinutes.map((m) => new Date(event.at.getTime() + m * 60_000)));
   }
 
   await prisma.pulse.createMany({
