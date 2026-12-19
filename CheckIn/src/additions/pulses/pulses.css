@@ -44,7 +44,7 @@
 }
 
 .pulse-kicker { margin: 0; color: #c9a8ff; font-size: 0.85rem; font-weight: 700; }
-.pulse-question { margin: 4px 0 18px; font-size: 1.35rem; font-weight: 800; }
+.pulse-dialog .pulse-question { margin: 4px 0 18px; color: #ffffff; font-size: 1.35rem; font-weight: 800; }
 .pulse-privacy { margin: 12px 0 0; color: #a9a1bc; font-size: 0.8rem; }
 
 .red-dots {
