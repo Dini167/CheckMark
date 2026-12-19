@@ -43,14 +43,18 @@ const ROLE_NAMES: Record<Exclude<Asker, 'GUEST'>, string> = { EMPLOYEE: 'עוב�
 
 /**
  * A signed-in user who asks how to sign up or log in is told first that they already have an account,
- * and asked whether to explain anyway. Returns null when the question is about something else.
+ * and asked whether to explain anyway. `followUp` is the clear question sent to the bot if they say yes.
+ * Returns null when the question is about something else.
  */
-export function signedInReply(question: string, asker: Asker): string | null {
+export function signedInReply(question: string, asker: Asker): { text: string; followUp: string } | null {
     if (asker === 'GUEST') return null;
     const asks = (path: string) => PAGES.find((page) => page.path === path)!.keywords.some((k) => question.includes(k));
     const action = asks('/register') ? 'נרשמים' : asks('/login') ? 'מתחברים' : null;
     if (!action) return null;
-    return `כבר יש לכם חשבון, ואתם מחוברים עכשיו בתור ${ROLE_NAMES[asker]}. רוצים בכל זאת לדעת איך ${action}?`;
+    return {
+        text: `כבר יש לכם חשבון, ואתם מחוברים עכשיו בתור ${ROLE_NAMES[asker]}. רוצים בכל זאת לדעת איך ${action}?`,
+        followUp: `איך ${action} לאתר?`,
+    };
 }
 
 function indexOrEnd(text: string, word: string) {

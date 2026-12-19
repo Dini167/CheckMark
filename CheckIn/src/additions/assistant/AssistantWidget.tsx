@@ -54,7 +54,7 @@ export default function AssistantWidget() {
         const reply = hasAccount ? signedInReply(text, asker) : null;
         if (reply) {
             setDraft('');
-            setMessages((current) => [...current, { author: 'user', text }, { author: 'assistant', text: reply, followUp: text }]);
+            setMessages((current) => [...current, { author: 'user', text }, { author: 'assistant', ...reply }]);
             return;
         }
         askBot(text, text);
