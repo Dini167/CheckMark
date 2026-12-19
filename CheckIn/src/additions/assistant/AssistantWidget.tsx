@@ -3,7 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
 import { askAssistant } from './assistantApi';
-import { findPageLinks, PAGE_NAMES } from './pageLinks';
+import { findPageLinks, PAGE_NAMES, signedInReply } from './pageLinks';
 import type { Asker } from './pageLinks';
 import FormattedAnswer from './FormattedAnswer';
 import './assistant.css';
@@ -11,11 +11,16 @@ import './assistant.css';
 interface Message {
     author: 'user' | 'assistant';
     text: string;
+    /** A question to send to the bot if the user answers yes. */
+    followUp?: string;
 }
 
 const SUGGESTIONS = ['איך מתקנים שעות?', 'איך מחושב השכר?', 'איך מעלים אישור מחלה?'];
 const THIS_PAGE_QUESTION = 'מה עושים בעמוד הזה?';
 const UNAVAILABLE_MESSAGE = 'העוזר לא זמין כרגע. אפשר לנסות שוב בעוד רגע.';
+const YES_ANSWER = 'כן, אשמח';
+const SAYS_YES = /^\s*(כן|בטח|אשמח|רוצה|יאללה)/;
+const PAGES_BEFORE_SIGN_IN = ['/login', '/register'];
 
 export default function AssistantWidget() {
     const [isOpen, setIsOpen] = useState(false);
@@ -27,7 +32,10 @@ export default function AssistantWidget() {
     const listEnd = useRef<HTMLDivElement>(null);
     const { user, token } = useAuth();
     const asker: Asker = user && token ? user.role : 'GUEST';
-    const pageName: string | undefined = PAGE_NAMES[useLocation().pathname];
+    const { pathname } = useLocation();
+    const pageName: string | undefined = PAGE_NAMES[pathname];
+    // only inside the site, on pages that need an account, does the user surely have one
+    const hasAccount = asker !== 'GUEST' && !PAGES_BEFORE_SIGN_IN.includes(pathname);
     const suggestions = pageName ? [THIS_PAGE_QUESTION, ...SUGGESTIONS.slice(0, 2)] : SUGGESTIONS;
 
     useEffect(() => {
@@ -38,14 +46,27 @@ export default function AssistantWidget() {
     const appendToAnswer = (piece: string) =>
         setMessages((current) => [...current.slice(0, -1), { author: 'assistant', text: current[current.length - 1].text + piece }]);
 
-    const send = async (question: string) => {
+    const send = (question: string) => {
         const text = question.trim();
         if (!text || isAnswering) return;
+        const lastMessage = messages[messages.length - 1];
+        if (lastMessage?.followUp && SAYS_YES.test(text)) return askBot(lastMessage.followUp, text);
+        const reply = hasAccount ? signedInReply(text, asker) : null;
+        if (reply) {
+            setDraft('');
+            setMessages((current) => [...current, { author: 'user', text }, { author: 'assistant', text: reply, followUp: text }]);
+            return;
+        }
+        askBot(text, text);
+    };
+
+    /** Sends the question to the bot and shows `shownText` as the user's message. */
+    const askBot = async (text: string, shownText: string) => {
         const controller = new AbortController();
         request.current = controller;
         setDraft('');
         setIsAnswering(true);
-        setMessages((current) => [...current, { author: 'user', text }, { author: 'assistant', text: '' }]);
+        setMessages((current) => [...current, { author: 'user', text: shownText }, { author: 'assistant', text: '' }]);
         const appendIfCurrent = (piece: string) => {
             if (!controller.signal.aborted) appendToAnswer(piece);
         };
@@ -107,6 +128,11 @@ export default function AssistantWidget() {
                             <div key={i} className={`assistant-bubble assistant-bubble-${message.author}`}>
                                 {message.author === 'user' ? message.text : <FormattedAnswer text={message.text} />}
                                 {message.author === 'assistant' && !message.text && <span className="assistant-typing" aria-label="העוזר כותב" />}
+                                {message.followUp && i === messages.length - 1 && !isAnswering && (
+                                    <div className="assistant-suggestions">
+                                        <button type="button" onClick={() => askBot(message.followUp!, YES_ANSWER)}>{YES_ANSWER}</button>
+                                    </div>
+                                )}
                                 {message.author === 'assistant' && !(isAnswering && i === messages.length - 1) && (
                                     <div className="assistant-links">
                                         {findPageLinks(messages[i - 1].text, message.text, asker).map((link) => (

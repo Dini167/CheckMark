@@ -39,6 +39,20 @@ export function findPageLinks(question: string, answer: string, asker: Asker): P
         .map(({ page }) => ({ label: page.label, path: page.path }));
 }
 
+const ROLE_NAMES: Record<Exclude<Asker, 'GUEST'>, string> = { EMPLOYEE: 'עובד', TEAM_LEADER: 'ראש צוות' };
+
+/**
+ * A signed-in user who asks how to sign up or log in is told first that they already have an account,
+ * and asked whether to explain anyway. Returns null when the question is about something else.
+ */
+export function signedInReply(question: string, asker: Asker): string | null {
+    if (asker === 'GUEST') return null;
+    const asks = (path: string) => PAGES.find((page) => page.path === path)!.keywords.some((k) => question.includes(k));
+    const action = asks('/register') ? 'נרשמים' : asks('/login') ? 'מתחברים' : null;
+    if (!action) return null;
+    return `כבר יש לכם חשבון, ואתם מחוברים עכשיו בתור ${ROLE_NAMES[asker]}. רוצים בכל זאת לדעת איך ${action}?`;
+}
+
 function indexOrEnd(text: string, word: string) {
     const index = text.indexOf(word);
     return index === -1 ? text.length : index;
