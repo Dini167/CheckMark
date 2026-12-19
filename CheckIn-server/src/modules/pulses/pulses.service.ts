@@ -39,8 +39,13 @@ export function pulseStatus(
 export async function scheduleDailyPulses(event: AppEvents['clockIn']): Promise<void> {
   if (event.role !== 'EMPLOYEE' || event.location !== 'HOME') return;
   const workDate = keyToDb(event.workDate);
-  const existing = await prisma.pulse.count({ where: { userId: event.userId, workDate } });
-  if (existing > 0) return;
+  if (rules.demoPulseMinutes !== null) {
+    // תוספת של Claude: במצב הדגמה כל כניסה מהבית מתחילה את בדיקות היום מחדש
+    await prisma.pulse.deleteMany({ where: { userId: event.userId, workDate } });
+  } else {
+    const existing = await prisma.pulse.count({ where: { userId: event.userId, workDate } });
+    if (existing > 0) return;
+  }
 
   const windowStart = event.at.getTime() + rules.pulseWindowStartMinutes * 60_000;
   const windowEnd = event.at.getTime() + rules.pulseWindowEndMinutes * 60_000;
