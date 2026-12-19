@@ -13,8 +13,8 @@ interface Page extends PageLink {
 }
 
 const PAGES: Page[] = [
-    { label: 'להרשמה', path: '/register', keywords: ['הרשמה', 'להירשם', 'נרשמים', 'הירשם', 'חשבון חדש'], for: ['GUEST'] },
-    { label: 'להתחברות', path: '/login', keywords: ['התחברות', 'להתחבר', 'מתחברים', 'נכנסים לאתר', 'כניסה לאתר', 'משתמשי דמו'], for: ['GUEST'] },
+    { label: 'להרשמה', path: '/register', keywords: ['הרשמה', 'להירשם', 'להרשם', 'נרשמים', 'נרשם', 'הירשם', 'רישום', 'חשבון חדש', 'לפתוח חשבון'], for: ['GUEST'] },
+    { label: 'להתחברות', path: '/login', keywords: ['התחברות', 'להתחבר', 'מתחברים', 'מתחבר', 'נכנסים לאתר', 'כניסה לאתר', 'להיכנס לאתר', 'להכנס לאתר', 'משתמשי דמו'], for: ['GUEST'] },
     { label: 'לדף הבית', path: '/employee', keywords: ['דף הבית', 'כניסה מהמשרד', 'כניסה מהבית', 'הפסקה', 'סיום יום'], for: ['EMPLOYEE'] },
     { label: 'לדף הבית', path: '/team-leader', keywords: ['דף הבית', 'כניסה מהמשרד', 'כניסה מהבית', 'הפסקה', 'סיום יום'], for: ['TEAM_LEADER'] },
     { label: 'להנוכחות שלי', path: '/employee/attendance', keywords: ['הנוכחות שלי', 'תיקון', 'יציאה חסרה', 'אישור מחלה', 'הבקשות שלי'], for: ['EMPLOYEE', 'TEAM_LEADER'] },
