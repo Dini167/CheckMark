@@ -32,7 +32,7 @@ services:
         value: https://checkmark-zf5c.onrender.com
       - key: APP_TIMEZONE
         value: Asia/Jerusalem
-      # מצב הדגמה: בדיקת זמינות קופצת 1–3 דקות אחרי כניסה מהבית (false = כרגיל)
+      # מצב הדגמה: בדיקת הזמינות הראשונה קופצת 3 דקות אחרי כניסה מהבית (false = כרגיל)
       - key: PULSE_DEMO
         value: "true"
 

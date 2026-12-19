@@ -52,6 +52,10 @@ export async function scheduleDailyPulses(event: AppEvents['clockIn']): Promise<
     const usable = Math.max(1, segment - responseMs);
     return new Date(sliceStart + randomInt(usable));
   });
+  // תוספת של Claude: במצב הדגמה הבדיקה הראשונה נקבעת לזמן קבוע אחרי הכניסה; השנייה נשארת אקראית
+  if (rules.demoFirstPulseMinutes !== null) {
+    times[0] = new Date(event.at.getTime() + rules.demoFirstPulseMinutes * 60_000);
+  }
 
   await prisma.pulse.createMany({
     data: times.map((scheduledAt) => ({ userId: event.userId, workDate, scheduledAt })),
