@@ -40,14 +40,19 @@ export function findPageLinks(question: string, answer: string, asker: Asker): P
 }
 
 const ROLE_NAMES: Record<Exclude<Asker, 'GUEST'>, string> = { EMPLOYEE: 'עובד', TEAM_LEADER: 'ראש צוות' };
+/** Questions about the account's state ("am I registered?"), answered with a plain yes. */
+const ACCOUNT_STATUS_WORDS = ['אני רשום', 'אני רשומ', 'אנחנו רשומ', 'נרשמתי', 'אני מחובר'];
 
 /**
  * A signed-in user who asks how to sign up or log in is told first that they already have an account,
- * and asked whether to explain anyway. `followUp` is the clear question sent to the bot if they say yes.
+ * and asked whether to explain anyway; one who asks whether they are registered just gets a yes. `followUp` is the clear question sent to the bot if they say yes.
  * Returns null when the question is about something else.
  */
-export function signedInReply(question: string, asker: Asker): { text: string; followUp: string } | null {
+export function signedInReply(question: string, asker: Asker): { text: string; followUp?: string } | null {
     if (asker === 'GUEST') return null;
+    if (ACCOUNT_STATUS_WORDS.some((word) => question.includes(word))) {
+        return { text: `כן, יש לכם חשבון באתר, ואתם מחוברים עכשיו בתור ${ROLE_NAMES[asker]}.` };
+    }
     const asks = (path: string) => PAGES.find((page) => page.path === path)!.keywords.some((k) => question.includes(k));
     const action = asks('/register') ? 'נרשמים' : asks('/login') ? 'מתחברים' : null;
     if (!action) return null;
