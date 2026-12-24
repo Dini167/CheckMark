@@ -1,6 +1,6 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { documentEndpoint } from '../../common/openapi';
-import { idParamSchema, z } from '../../common/zod';
+import { auditEntrySchema, auditQuerySchema, idParamSchema, z } from '../../common/zod';
 import { salarySchema, membersQuerySchema, teamMemberSchema, teamSchema } from './team.schemas';
 
 export function registerTeamDocs(registry: OpenAPIRegistry) {
@@ -51,5 +51,16 @@ export function registerTeamDocs(registry: OpenAPIRegistry) {
       }),
     },
     errors: [404],
+  });
+
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/team/audit',
+    tag,
+    summary: 'יומן שינויים — מי שינה מה ומתי',
+    description: 'מהחדש לישן, 50 בכל דף. אי אפשר למחוק או לערוך רשומות.',
+    access: 'leader',
+    query: auditQuerySchema,
+    success: { status: 200, description: 'רשומות', schema: z.array(auditEntrySchema) },
   });
 }

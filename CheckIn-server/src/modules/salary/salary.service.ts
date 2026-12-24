@@ -1,5 +1,6 @@
 import type { PayrollSnapshot, Role } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
+import { audit } from '../../common/audit'; // תוספת של Claude
 import { addMonths, currentMonthKey, dateKey, dbToKey, keyToDb, monthRange, parseMonthKey, toMonthKey } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
 import { prisma } from '../../common/prisma';
@@ -190,18 +191,29 @@ export async function payrollForTeam(teamId: number | null, leaderId: number, mo
 export async function lockMonth(leader: AuthUser, monthKey: string) {
   if (leader.teamId === null) throw notFound('אינך משויך/ת לצוות');
   if (await isLocked(leader.teamId, monthKey)) throw conflict('החודש כבר נעול', 'ALREADY_LOCKED');
-  await lockTeamMonth(leader.teamId, leader.id, monthKey);
+  await lockTeamMonth(leader.teamId, leader, monthKey);
   return getTeamPayroll(leader, monthKey);
 }
 
 /** תוספת של Claude: נעילת חודש לצוות אחד — שומרת צילום של השכר, שלא ישתנה גם אם התעריף ישתנה. */
-export async function lockTeamMonth(teamId: number, lockedById: number, monthKey: string) {
+export async function lockTeamMonth(teamId: number, actor: AuthUser, monthKey: string) {
   if (monthKey >= currentMonthKey()) throw badRequest('אפשר לנעול רק חודש שהסתיים', 'MONTH_NOT_ENDED');
   const { year, month } = parseMonthKey(monthKey);
   const rows = await computeTeam(teamId, monthKey);
 
   await prisma.$transaction([
-    prisma.monthLock.create({ data: { teamId, year, month, lockedById } }),
+    prisma.monthLock.create({ data: { teamId, year, month, lockedById: actor.id } }),
+    prisma.auditLog.create({
+      data: {
+        organizationId: actor.organizationId,
+        teamId,
+        actorId: actor.id,
+        actorName: actor.name,
+        action: 'MONTH_LOCKED',
+        entityType: 'MonthLock',
+        details: { month: monthKey },
+      },
+    }),
     ...rows.map((r) =>
       prisma.payrollSnapshot.create({
         data: {

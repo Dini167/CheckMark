@@ -4,6 +4,13 @@ import { z } from '../../common/zod';
 import {
   acceptInvitationSchema,
   authResponseSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  okSchema,
+  resetPasswordSchema,
+  twoFactorCodeSchema,
+  twoFactorDisableSchema,
+  twoFactorSetupSchema,
   invitationPreviewSchema,
   loginSchema,
   publicUserSchema,
@@ -71,5 +78,74 @@ export function registerAuthDocs(registry: OpenAPIRegistry) {
     body: acceptInvitationSchema,
     success: { status: 201, description: 'המשתמש נוצר — מוחזר טוקן', schema: authResponseSchema },
     errors: [404, 409, 410],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/forgot-password',
+    tag,
+    summary: 'שכחתי סיסמה — שליחת קישור לאיפוס',
+    description: 'התשובה זהה תמיד, כדי שלא אפשר יהיה לגלות אילו כתובות רשומות. הקישור בתוקף שעה.',
+    access: 'public',
+    body: forgotPasswordSchema,
+    success: { status: 200, description: 'אם האימייל רשום — נשלח קישור', schema: okSchema },
+    errors: [429],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/reset-password',
+    tag,
+    summary: 'בחירת סיסמה חדשה מהקישור',
+    description: 'כל ההתחברויות הקודמות נפסלות.',
+    access: 'public',
+    body: resetPasswordSchema,
+    success: { status: 200, description: 'הסיסמה הוחלפה', schema: okSchema },
+    errors: [404, 410, 429],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/change-password',
+    tag,
+    summary: 'החלפת סיסמה',
+    description: 'מוחזר טוקן חדש. כל ההתחברויות הקודמות נפסלות.',
+    access: 'user',
+    body: changePasswordSchema,
+    success: { status: 200, description: 'הסיסמה הוחלפה', schema: authResponseSchema },
+    errors: [429],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/2fa/setup',
+    tag,
+    summary: 'התחלת הגדרת אימות דו־שלבי (ראש צוות ומנהל ארגון)',
+    description: 'מחזיר קוד QR לסריקה באפליקציית אימות. האימות מופעל רק אחרי קוד נכון ב־/2fa/enable.',
+    access: 'user',
+    success: { status: 200, description: 'פרטי ההגדרה', schema: twoFactorSetupSchema },
+    errors: [403],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/2fa/enable',
+    tag,
+    summary: 'הפעלת אימות דו־שלבי עם קוד מהאפליקציה',
+    access: 'user',
+    body: twoFactorCodeSchema,
+    success: { status: 200, description: 'הופעל', schema: publicUserSchema },
+    errors: [403],
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/2fa/disable',
+    tag,
+    summary: 'כיבוי אימות דו־שלבי (דורש סיסמה)',
+    access: 'user',
+    body: twoFactorDisableSchema,
+    success: { status: 200, description: 'כובה', schema: publicUserSchema },
+    errors: [403, 429],
   });
 }

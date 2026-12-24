@@ -70,18 +70,23 @@ enum NonWorkingDayType {
 }
 
 model User {
-  id             Int      @id @default(autoincrement())
-  name           String   @db.VarChar(80)
-  email          String   @unique @db.VarChar(120)
-  passwordHash   String
-  role           Role
-  hourlyRate     Decimal? @db.Decimal(8, 2)
-  teamId         Int?
-  organizationId Int? // תוספת של Claude
-  createdAt      DateTime @default(now())
+  id                Int       @id @default(autoincrement())
+  name              String    @db.VarChar(80)
+  email             String    @unique @db.VarChar(120)
+  passwordHash      String
+  role              Role
+  hourlyRate        Decimal?  @db.Decimal(8, 2)
+  teamId            Int?
+  organizationId    Int? // תוספת של Claude
+  // תוספת של Claude: אבטחה — טוקנים שנוצרו לפני החלפת סיסמה נפסלים, ואימות דו־שלבי (הסוד שמור מוצפן)
+  passwordChangedAt DateTime?
+  twoFactorSecret   String?   @db.VarChar(200)
+  twoFactorEnabled  Boolean   @default(false)
+  createdAt         DateTime  @default(now())
 
   organization        Organization?       @relation(fields: [organizationId], references: [id])
   invitationsSent     Invitation[]
+  passwordResets      PasswordReset[]
   team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
   ledTeam             Team?               @relation("TeamLeader")
   sessions            AttendanceSession[]
@@ -326,4 +331,36 @@ model SalaryChange {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, year, month])
+}
+
+/// תוספת של Claude: בקשת איפוס סיסמה. רק ה־hash של הקישור נשמר, והוא בתוקף שעה אחת.
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// תוספת של Claude: יומן שינויים — מי שינה מה ומתי. נשמר לפחות 7 שנים (חוק הגנת השכר).
+/// אין קשרי מפתח זר בכוונה: רשומה ביומן נשארת גם אם המשתמש או הצוות נמחקים.
+model AuditLog {
+  id             Int      @id @default(autoincrement())
+  organizationId Int?
+  teamId         Int?
+  actorId        Int?
+  actorName      String?  @db.VarChar(80)
+  action         String   @db.VarChar(60)
+  entityType     String   @db.VarChar(40)
+  entityId       Int?
+  details        Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([teamId, createdAt])
 }

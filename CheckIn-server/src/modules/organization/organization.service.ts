@@ -1,6 +1,7 @@
 // תוספת של Claude: לוגיקת הארגון. כל פעולה מוגבלת לארגון של המנהל המחובר.
 import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
+import { audit } from '../../common/audit';
 import { now } from '../../common/clock';
 import { env } from '../../config/env';
 import { badRequest, conflict, notFound } from '../../common/errors';
@@ -50,6 +51,7 @@ export async function getOrganization(admin: AuthUser) {
 
 export async function updateOrganization(admin: AuthUser, input: z.infer<typeof updateOrganizationSchema>) {
   await prisma.organization.update({ where: { id: organizationIdOf(admin) }, data: input });
+  await audit({ actor: admin, action: 'ORGANIZATION_UPDATED', entityType: 'Organization', entityId: admin.organizationId!, details: input });
   return getOrganization(admin);
 }
 
@@ -107,6 +109,13 @@ export async function createInvitation(admin: AuthUser, input: z.infer<typeof cr
     });
   });
 
+  await audit({
+    actor: admin,
+    action: 'INVITATION_CREATED',
+    entityType: 'Invitation',
+    entityId: invitation.id,
+    details: { email: input.email, role: input.role, teamName: input.teamName ?? null },
+  });
   const inviteUrl = `${env.APP_URL.replace(/\/$/, '')}/invite/${token}`;
   const emailSent = await sendEmail({
     to: input.email,
@@ -125,6 +134,7 @@ export async function revokeInvitation(admin: AuthUser, id: number) {
     where: { id, organizationId: organizationIdOf(admin), acceptedAt: null },
   });
   if (deleted.count === 0) throw notFound('ההזמנה לא נמצאה, או שכבר נוצלה');
+  await audit({ actor: admin, action: 'INVITATION_REVOKED', entityType: 'Invitation', entityId: id });
 }
 
 // שכר בכל הארגון
@@ -168,7 +178,7 @@ export async function lockAllTeams(admin: AuthUser, monthKey: string) {
   for (const t of teams) if (!(await isTeamMonthLocked(t.id, monthKey))) open.push(t);
   if (teams.length === 0) throw badRequest('אין עדיין צוותים בארגון', 'NO_TEAMS');
   if (open.length === 0) throw conflict('החודש כבר נעול בכל הצוותים', 'ALREADY_LOCKED');
-  for (const t of open) await lockTeamMonth(t.id, admin.id, monthKey);
+  for (const t of open) await lockTeamMonth(t.id, admin, monthKey);
   return payrollSummary(admin, monthKey);
 }
 

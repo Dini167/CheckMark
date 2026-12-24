@@ -1,6 +1,7 @@
 import type { Prisma, TimeCorrection, WorkLocation } from '@prisma/client';
 import { rules } from '../../config/rules';
 import type { AuthUser } from '../../common/auth';
+import { audit } from '../../common/audit'; // תוספת של Claude
 import { now } from '../../common/clock';
 import { dbToKey, keyToDb, startOfDay, timeOfDay, todayKey, weekStartKey, zonedTimeToUtc } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
@@ -169,6 +170,21 @@ export async function createCorrection(user: AuthUser, input: CreateInput) {
       },
     });
     if (isSelf) await applyCorrection(tx, user.id, correction);
+    await audit(
+      {
+        actor: user,
+        action: isSelf ? 'CORRECTION_SELF_APPLIED' : 'CORRECTION_REQUESTED',
+        entityType: 'TimeCorrection',
+        entityId: correction.id,
+        details: {
+          workDate: resolved.workDate,
+          newClockIn: resolved.newClockIn?.toISOString() ?? null,
+          newClockOut: resolved.newClockOut?.toISOString() ?? null,
+          reason: input.reason,
+        },
+      },
+      tx,
+    );
     return correction.id;
   });
 
@@ -221,6 +237,10 @@ export async function review(leader: AuthUser, id: number, decision: 'APPROVED' 
       data: { status: decision, reviewedById: leader.id, reviewedAt: now() },
     });
     if (decision === 'APPROVED') await applyCorrection(tx, correction.userId, updated);
+    await audit(
+      { actor: leader, action: `CORRECTION_${decision}`, entityType: 'TimeCorrection', entityId: id, details: { employeeId: correction.userId } },
+      tx,
+    );
   });
 
   return toDto(await prisma.timeCorrection.findUniqueOrThrow({ where: { id }, include }));

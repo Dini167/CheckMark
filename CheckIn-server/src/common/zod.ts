@@ -43,6 +43,24 @@ export const errorSchema = z
   })
   .openapi('Error');
 
+// תוספת של Claude: יומן שינויים
+export const auditQuerySchema = z.object({
+  before: z.coerce.number().int().positive().optional().openapi({ description: 'לדף הבא: ה־id של הרשומה האחרונה' }),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export const auditEntrySchema = z
+  .object({
+    id: z.number().int(),
+    action: z.string().openapi({ example: 'CORRECTION_APPROVED' }),
+    actionLabel: z.string().openapi({ example: 'אישור תיקון שעות' }),
+    entityType: z.string(),
+    entityId: z.number().int().nullable(),
+    actor: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+    details: z.unknown(),
+    createdAt: z.string(),
+  })
+  .openapi('AuditEntry');
+
 export const userSummarySchema = z
   .object({
     id: z.number().int().openapi({ example: 2 }),

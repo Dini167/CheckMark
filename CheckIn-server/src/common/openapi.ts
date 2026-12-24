@@ -15,6 +15,7 @@ const errorText: Record<number, string> = {
   409: 'התנגשות עם המצב הקיים',
   410: 'פג הזמן לביצוע הפעולה',
   413: 'הקובץ גדול מדי',
+  429: 'יותר מדי ניסיונות — לנסות שוב בעוד כמה דקות (TOO_MANY_REQUESTS)',
 };
 
 interface EndpointDoc {

@@ -14,3 +14,4 @@ organizationRouter.delete('/invitations/:id', controller.revokeInvitation);
 organizationRouter.get('/payroll', controller.payroll);
 organizationRouter.post('/payroll/lock', controller.lockPayroll);
 organizationRouter.get('/payroll/export', controller.exportPayroll);
+organizationRouter.get('/audit', controller.auditLog);

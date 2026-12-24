@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { rules } from '../../config/rules';
 import type { AuthUser } from '../../common/auth';
+import { audit } from '../../common/audit'; // תוספת של Claude
 import { now } from '../../common/clock';
 import { daysBetween, dbToKey, keyToDb } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
@@ -110,6 +111,7 @@ export async function createSickNote(
     },
     select: listSelect,
   });
+  await audit({ actor: user, action: 'SICK_NOTE_SUBMITTED', entityType: 'SickNote', entityId: created.id, details: { fromDate: input.fromDate, toDate: input.toDate } });
   return (await toDtos([created]))[0];
 }
 
@@ -145,15 +147,19 @@ export async function getFile(user: AuthUser, id: number) {
 export async function review(leader: AuthUser, id: number, decision: 'APPROVED' | 'REJECTED') {
   const note = await prisma.sickNote.findFirst({
     where: { id, userId: { in: await getTeamMemberIds(leader.teamId) } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, userId: true },
   });
   if (!note) throw notFound('האישור לא נמצא');
   if (note.status !== 'PENDING') throw conflict('האישור כבר טופל', 'ALREADY_REVIEWED');
 
-  const updated = await prisma.sickNote.update({
-    where: { id },
-    data: { status: decision, reviewedById: leader.id, reviewedAt: now() },
-    select: listSelect,
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.sickNote.update({
+      where: { id },
+      data: { status: decision, reviewedById: leader.id, reviewedAt: now() },
+      select: listSelect,
+    });
+    await audit({ actor: leader, action: `SICK_NOTE_${decision}`, entityType: 'SickNote', entityId: id, details: { employeeId: note.userId } }, tx);
+    return row;
   });
   return (await toDtos([updated]))[0];
 }

@@ -13,6 +13,8 @@ const envSchema = z.object({
   APP_URL: z.string().url().default('http://localhost:5180'),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default('CheckIn <onboarding@resend.dev>'),
+  /** Optional: key for encrypting two-factor secrets (default: derived from JWT_SECRET). */
+  TWO_FACTOR_KEY: z.string().min(32).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

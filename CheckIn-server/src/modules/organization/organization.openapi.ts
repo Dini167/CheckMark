@@ -1,7 +1,7 @@
 // תוספת של Claude
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { documentEndpoint } from '../../common/openapi';
-import { idParamSchema, monthKeySchema, z } from '../../common/zod';
+import { auditEntrySchema, auditQuerySchema, idParamSchema, monthKeySchema, z } from '../../common/zod';
 import { downloadSchema, exportQuerySchema, lockMonthSchema } from '../salary/salary.schemas';
 import {
   createdInvitationSchema,
@@ -97,5 +97,16 @@ export function registerOrganizationDocs(registry: OpenAPIRegistry) {
     query: exportQuerySchema,
     success: { status: 200, description: 'הקובץ', schema: downloadSchema, contentType: 'application/octet-stream' },
     errors: [409],
+  });
+
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/organization/audit',
+    tag,
+    summary: 'יומן שינויים — מי שינה מה ומתי',
+    description: 'מהחדש לישן, 50 בכל דף. אי אפשר למחוק או לערוך רשומות.',
+    access: 'admin',
+    query: auditQuerySchema,
+    success: { status: 200, description: 'רשומות', schema: z.array(auditEntrySchema) },
   });
 }

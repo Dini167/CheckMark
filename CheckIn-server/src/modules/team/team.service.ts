@@ -1,4 +1,5 @@
 import type { AuthUser } from '../../common/auth';
+import { audit } from '../../common/audit'; // תוספת של Claude
 import { currentMonthKey } from '../../common/dates';
 import { notFound } from '../../common/errors';
 import { prisma } from '../../common/prisma';
@@ -48,6 +49,7 @@ export async function listMembers(leader: AuthUser, onlyMissingSalary: boolean) 
 export async function updateSalary(leader: AuthUser, memberId: number, salary: number) {
   const member = await getTeamMemberOrThrow(leader, memberId);
   await scheduleRate(member, salary);
+  await audit({ actor: leader, action: 'HOURLY_RATE_CHANGED', entityType: 'User', entityId: member.id, details: { salary } });
   // Reload: a new employee's first rate is written straight to the user.
   const updated = await prisma.user.findUniqueOrThrow({ where: { id: member.id }, select: { id: true, hourlyRate: true } });
   const pending = (await pendingRates([member.id])).get(member.id);

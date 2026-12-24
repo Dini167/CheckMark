@@ -64,10 +64,14 @@ export const invitationPreviewSchema = z
   })
   .openapi('InvitationPreview');
 
+// תוספת של Claude: קוד בן 6 ספרות מאפליקציית אימות (Google Authenticator וכו')
+const twoFactorCode = z.string().trim().regex(/^\d{6}$/, 'הקוד מכיל 6 ספרות').openapi({ example: '123456' });
+
 export const loginSchema = z
   .object({
     email,
     password: z.string().min(1, 'יש להזין סיסמה').openapi({ example: 'Password123' }),
+    code: twoFactorCode.optional().openapi({ description: 'נדרש רק למי שהפעיל אימות דו־שלבי' }),
   })
   .openapi('LoginRequest');
 
@@ -88,6 +92,7 @@ export const publicUserSchema = z
     salary: z.number().nullable().openapi({ example: 55, description: 'שכר שעתי. null = טרם נקבע ע"י ראש הצוות' }),
     team: teamInfoSchema.nullable(),
     organization: z.object({ id: z.number().int(), name: z.string() }).nullable(), // תוספת של Claude
+    twoFactorEnabled: z.boolean(), // תוספת של Claude
   })
   .openapi('User');
 
@@ -101,3 +106,19 @@ export const authResponseSchema = z
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;
+
+// תוספת של Claude: סיסמה ואימות דו־שלבי
+export const forgotPasswordSchema = z.object({ email }).openapi('ForgotPassword');
+export const resetPasswordSchema = z.object({ token: invitationTokenSchema, password }).openapi('ResetPassword');
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, 'יש להזין את הסיסמה הנוכחית'), newPassword: password })
+  .openapi('ChangePassword');
+export const twoFactorCodeSchema = z.object({ code: twoFactorCode }).openapi('TwoFactorCode');
+export const twoFactorDisableSchema = z.object({ password: z.string().min(1, 'יש להזין סיסמה') }).openapi('TwoFactorDisable');
+export const twoFactorSetupSchema = z
+  .object({
+    secret: z.string().openapi({ description: 'להקלדה ידנית באפליקציה, אם אי אפשר לסרוק' }),
+    otpauthUrl: z.string().openapi({ description: 'להצגה כקוד QR' }),
+  })
+  .openapi('TwoFactorSetup');
+export const okSchema = z.object({ ok: z.literal(true) }).openapi('Ok');

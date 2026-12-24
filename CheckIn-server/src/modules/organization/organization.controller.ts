@@ -5,7 +5,9 @@ import { parse, parseId } from '../../common/validate';
 import { sendDownload } from '../../common/download';
 import { exportQuerySchema, lockMonthSchema } from '../salary/salary.schemas';
 import { createInvitationSchema, updateOrganizationSchema } from './organization.schemas';
-import { monthKeySchema, z } from '../../common/zod';
+import { auditQuerySchema, monthKeySchema, z } from '../../common/zod';
+import { listAudit } from '../../common/audit';
+import { organizationIdOf } from './organization.service';
 import * as service from './organization.service';
 
 export async function get(req: Request, res: Response) {
@@ -45,4 +47,9 @@ export async function exportPayroll(req: Request, res: Response) {
   const { month, format } = parse(exportQuerySchema, req.query);
   const file = await service.exportPayroll(currentUser(req), month, format);
   sendDownload(res, file.body, file.filename, file.contentType);
+}
+
+export async function auditLog(req: Request, res: Response) {
+  const { before, limit } = parse(auditQuerySchema, req.query);
+  res.json(await listAudit({ organizationId: organizationIdOf(currentUser(req)) }, before, limit));
 }

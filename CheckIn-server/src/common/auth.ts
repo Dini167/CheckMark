@@ -26,6 +26,7 @@ declare global {
 interface TokenPayload {
   sub: string;
   role: Role;
+  iat: number;
 }
 
 export function signToken(user: { id: number; role: Role }): string {
@@ -58,11 +59,16 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 
   const user = await prisma.user.findUnique({
     where: { id: Number(payload.sub) },
-    select: { id: true, name: true, email: true, role: true, teamId: true, organizationId: true },
+    select: { id: true, name: true, email: true, role: true, teamId: true, organizationId: true, passwordChangedAt: true },
   });
   if (!user) throw unauthorized('המשתמש לא קיים', 'TOKEN_INVALID');
+  // תוספת של Claude: אחרי החלפת סיסמה, התחברויות ישנות (למשל במכשיר שאבד) נפסלות
+  const { passwordChangedAt, ...authUser } = user;
+  if (passwordChangedAt && payload.iat < Math.floor(passwordChangedAt.getTime() / 1000)) {
+    throw unauthorized('הסיסמה הוחלפה. יש להתחבר מחדש', 'TOKEN_REVOKED');
+  }
 
-  req.user = user;
+  req.user = authUser;
   next();
 };
 

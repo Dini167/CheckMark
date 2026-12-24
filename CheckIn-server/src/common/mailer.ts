@@ -13,8 +13,15 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
  * תוספת של Claude: שליחת מייל דרך Resend (https://resend.com).
  * בלי RESEND_API_KEY המייל לא נשלח, והפונקציה מחזירה false — כך שהשרת עובד גם בלי שירות מיילים.
  */
+/** In tests, emails are kept here instead of being sent, so tests can read the links in them. */
+export const testOutbox: Email[] = [];
+
 export async function sendEmail(email: Email): Promise<boolean> {
-  if (!env.RESEND_API_KEY || env.NODE_ENV === 'test') return false;
+  if (env.NODE_ENV === 'test') {
+    testOutbox.push(email);
+    return false;
+  }
+  if (!env.RESEND_API_KEY) return false;
   const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6">${escapeHtml(email.text).replace(/\n/g, '<br>')}</div>`;
   try {
     const res = await fetch('https://api.resend.com/emails', {
