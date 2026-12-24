@@ -138,3 +138,10 @@
 .sick-check.is-warning { background: var(--gold-100); color: #7a5a14; }
 .sick-check-title { margin: 0 0 4px; font-weight: 700; }
 .sick-check ul { padding-inline-start: 18px; }
+
+/* במסך צר: תפריט פתוח תופס שורה שלמה, והקישורים שלו מוזחים פנימה */
+@media (max-width: 991px) {
+    .nav-menu[open] { flex-basis: 100%; }
+    .nav-menu-list { margin-inline-start: 14px; border-inline-start: 2px solid rgba(168, 110, 255, 0.5); }
+    .nav-menu-list .sidebar-link { border-bottom: none; }
+}

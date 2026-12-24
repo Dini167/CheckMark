@@ -15,7 +15,8 @@ from dataclasses import dataclass
 
 from rag.prompts import UserRole
 
-SITE_ROLES = {"EMPLOYEE": UserRole.EMPLOYEE, "TEAM_LEADER": UserRole.TEAM_LEAD}
+# מנהל ארגון (תוספת של Claude) מקבל את התשובות של ראש צוות: הוא מנהל את כל הצוותים
+SITE_ROLES = {"EMPLOYEE": UserRole.EMPLOYEE, "TEAM_LEADER": UserRole.TEAM_LEAD, "ORG_ADMIN": UserRole.TEAM_LEAD}
 
 
 @dataclass(frozen=True)

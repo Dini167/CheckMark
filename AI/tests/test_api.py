@@ -63,6 +63,7 @@ def ask(client: TestClient, question: str = "איך מתקנים?", conversation
 def test_valid_token_gives_site_role():
     assert identify_asker(f"Bearer {make_token('TEAM_LEADER')}", SECRET).role == UserRole.TEAM_LEAD
     assert identify_asker(f"Bearer {make_token('EMPLOYEE', sub='3')}", SECRET).key == "user-3"
+    assert identify_asker(f"Bearer {make_token('ORG_ADMIN')}", SECRET).role == UserRole.TEAM_LEAD
 
 
 def test_bad_tokens_fall_back_to_guest():
