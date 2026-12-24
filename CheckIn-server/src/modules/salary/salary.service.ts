@@ -1,10 +1,11 @@
 import type { PayrollSnapshot } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
-import { addMonths, currentMonthKey, dateKey, monthRange, parseMonthKey, toMonthKey } from '../../common/dates';
+import { addMonths, currentMonthKey, dateKey, dbToKey, keyToDb, monthRange, parseMonthKey, toMonthKey } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
 import { prisma } from '../../common/prisma';
 import { rateForMonth, ratesForMonth } from '../../common/salary-rates';
 import { getSessions } from '../../common/worktime';
+import { DEFAULT_PAY_POLICY, type PayPolicy } from './pay-policy';
 import { calculatePay, leaderBonus, type PaySummary } from './salary.calculator';
 
 interface PayUser {
@@ -24,8 +25,12 @@ function fromSnapshot(s: PayrollSnapshot): PaySummary {
     workedDays: 0,
     regularHours: n(s.regularHours),
     overtimeHours: n(s.overtimeHours),
+    overtime125Hours: n(s.overtime125Hours),
+    overtime150Hours: n(s.overtime150Hours),
+    restDayHours: n(s.restDayHours),
     basePay: missing ? null : n(s.basePay),
     overtimePay: missing ? null : n(s.overtimePay),
+    restDayPay: missing ? null : n(s.restDayPay),
     bonus: missing ? null : n(s.bonus),
     total: missing ? null : n(s.total),
   };
@@ -37,6 +42,21 @@ async function teamMembers(teamId: number | null): Promise<PayUser[]> {
     select: { id: true, name: true, role: true, hourlyRate: true },
     orderBy: { name: 'asc' },
   });
+}
+
+/**
+ * תוספת של Claude: מה שהחישוב צריך מעבר לשעות — מדיניות השכר והחגים של הצוות באותו חודש.
+ */
+async function payContext(teamId: number | null, monthKey: string): Promise<{ policy: PayPolicy; holidays: Set<string> }> {
+  const { from, to } = monthRange(monthKey);
+  const holidays =
+    teamId === null
+      ? []
+      : await prisma.nonWorkingDay.findMany({
+          where: { teamId, type: 'HOLIDAY', date: { gte: keyToDb(from), lte: keyToDb(to) } },
+          select: { date: true },
+        });
+  return { policy: DEFAULT_PAY_POLICY, holidays: new Set(holidays.map((h) => dbToKey(h.date))) };
 }
 
 /** Live (unlocked) pay for every member of a team, including the leader's bonus. */
@@ -51,14 +71,16 @@ async function computeTeam(teamId: number | null, monthKey: string) {
   const sessionsOf = (id: number) => sessions.filter((s) => s.userId === id);
   const rates = await ratesForMonth(members, monthKey);
   const rateOf = (u: PayUser) => rates.get(u.id) ?? null;
+  const { policy, holidays } = await payContext(teamId, monthKey);
+  const payOf = (u: PayUser, bonus = 0) => calculatePay(sessionsOf(u.id), rateOf(u), bonus, policy, holidays);
 
   const employees = members.filter((m) => m.role === 'EMPLOYEE');
-  const employeePay = new Map(employees.map((m) => [m.id, calculatePay(sessionsOf(m.id), rateOf(m))]));
+  const employeePay = new Map(employees.map((m) => [m.id, payOf(m)]));
   const bonus = leaderBonus([...employeePay.values()].map((p) => p.total));
 
   return members.map((m) => ({
     user: m,
-    pay: m.role === 'TEAM_LEADER' ? calculatePay(sessionsOf(m.id), rateOf(m), bonus) : employeePay.get(m.id)!,
+    pay: m.role === 'TEAM_LEADER' ? payOf(m, bonus) : employeePay.get(m.id)!,
   }));
 }
 
@@ -87,7 +109,9 @@ async function payForUser(user: AuthUser, monthKey: string): Promise<PaySummary 
     select: { id: true, name: true, role: true, hourlyRate: true },
   });
   const { from, to } = monthRange(monthKey);
-  return { ...calculatePay(await getSessions(user.id, from, to), await rateForMonth(me, monthKey)), isLocked: false };
+  const { policy, holidays } = await payContext(user.teamId, monthKey);
+  const sessions = await getSessions(user.id, from, to);
+  return { ...calculatePay(sessions, await rateForMonth(me, monthKey), 0, policy, holidays), isLocked: false };
 }
 
 export async function getMySalary(user: AuthUser, monthKey = currentMonthKey()) {
@@ -174,8 +198,12 @@ export async function lockMonth(leader: AuthUser, monthKey: string) {
           hourlyRate: r.pay.salary,
           regularHours: r.pay.regularHours,
           overtimeHours: r.pay.overtimeHours,
+          overtime125Hours: r.pay.overtime125Hours,
+          overtime150Hours: r.pay.overtime150Hours,
+          restDayHours: r.pay.restDayHours,
           basePay: r.pay.basePay ?? 0,
           overtimePay: r.pay.overtimePay ?? 0,
+          restDayPay: r.pay.restDayPay ?? 0,
           bonus: r.pay.bonus ?? 0,
           total: r.pay.total ?? 0,
         },

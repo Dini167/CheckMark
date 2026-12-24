@@ -10,10 +10,8 @@ export const rules = {
   /** Days of week that are work days (0 = Sunday ... 6 = Saturday). */
   workDays: [0, 1, 2, 3, 4] as readonly number[],
 
-  /** Daily minutes paid at the regular rate; anything above is overtime. */
+  /** Daily work minutes used to plan tasks. Pay rules by law live in modules/salary/pay-policy.ts. */
   regularMinutesPerDay: 8 * 60,
-  /** Overtime pay multiplier (1.25 = 125%). */
-  overtimeMultiplier: 1.25,
   /** Team leader bonus as a fraction of the team employees' total pay. */
   teamLeaderBonusRate: 0.05,
 

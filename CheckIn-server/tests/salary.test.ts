@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MON, SUN, addSession, api, createEmployee, createLeader, resetDb, setRate, travelTo, type TestUser } from './helpers';
+import { MON, SAT, SUN, addSession, api, createEmployee, createLeader, resetDb, setRate, travelTo, type TestUser } from './helpers';
 
 let leader: TestUser;
 let employee: TestUser;
@@ -11,9 +11,9 @@ beforeEach(async () => {
 });
 
 describe('salary — calculation', () => {
-  it('pays regular hours and overtime at 125% above 8 hours a day', async () => {
+  it('pays regular hours up to 8.6 a day and overtime at 125% (private sector, by law)', async () => {
     await setRate(employee.id, 40);
-    await addSession(employee.id, SUN, '08:00', '18:00'); // 10h → 8 regular + 2 overtime
+    await addSession(employee.id, SUN, '08:00', '18:00'); // 10h → 8.6 regular + 1.4 overtime at 125%
     await addSession(employee.id, MON, '09:00', '13:00'); // 4h regular
     travelTo('2030-01-15', '10:00');
 
@@ -22,15 +22,37 @@ describe('salary — calculation', () => {
       salary: 40,
       salaryMissing: false,
       workedDays: 2,
-      regularHours: 12,
-      overtimeHours: 2,
-      basePay: 480,
-      overtimePay: 100,
+      regularHours: 12.6,
+      overtimeHours: 1.4,
+      overtime125Hours: 1.4,
+      overtime150Hours: 0,
+      basePay: 504,
+      overtimePay: 70,
+      restDayPay: 0,
       bonus: 0,
-      total: 580,
+      total: 574,
       isLocked: false,
       isCurrentMonth: true,
     });
+  });
+
+  it('pays the first two daily overtime hours at 125% and the rest at 150%', async () => {
+    await setRate(employee.id, 40);
+    await addSession(employee.id, SUN, '07:00', '19:36'); // 12.6h → 8.6 regular + 2 × 125% + 2 × 150%
+    travelTo('2030-01-15', '10:00');
+    const res = await api().get('/api/salary/me?month=2030-01').set(employee.auth).expect(200);
+    expect(res.body).toMatchObject({ regularHours: 8.6, overtime125Hours: 2, overtime150Hours: 2, basePay: 344, overtimePay: 220, total: 564 });
+  });
+
+  it('pays Saturday and the team’s holidays at 150%', async () => {
+    await setRate(employee.id, 40);
+    travelTo('2030-01-01', '10:00');
+    await api().post('/api/non-working-days').set(leader.auth).send({ fromDate: MON, type: 'HOLIDAY' }).expect(201);
+    await addSession(employee.id, MON, '09:00', '14:00'); // holiday: 5h × 150%
+    await addSession(employee.id, SAT, '09:00', '11:00'); // Saturday: 2h × 150%
+    travelTo('2030-01-15', '10:00');
+    const res = await api().get('/api/salary/me?month=2030-01').set(employee.auth).expect(200);
+    expect(res.body).toMatchObject({ regularHours: 0, restDayHours: 7, restDayPay: 420, total: 420 });
   });
 
   it('counts hours but hides money while the hourly rate is not set', async () => {
@@ -81,7 +103,7 @@ describe('salary — month lock and history', () => {
 
     await setRate(employee.id, 999);
     const after = await api().get('/api/salary/me?month=2030-01').set(employee.auth).expect(200);
-    expect(after.body).toMatchObject({ isLocked: true, salary: 50, total: 400 });
+    expect(after.body).toMatchObject({ isLocked: true, salary: 50, total: 400, regularHours: 8, overtime125Hours: 0, restDayPay: 0 });
 
     const locks = await api().get('/api/salary/locks').set(leader.auth).expect(200);
     expect(locks.body[0]).toMatchObject({ month: '2030-01', lockedBy: { id: leader.id } });

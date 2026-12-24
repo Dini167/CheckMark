@@ -72,19 +72,19 @@ model User {
   teamId       Int?
   createdAt    DateTime @default(now())
 
-  team               Team?               @relation("TeamMembers", fields: [teamId], references: [id])
-  ledTeam            Team?               @relation("TeamLeader")
-  sessions           AttendanceSession[]
-  pulses             Pulse[]
-  tasks              Task[]
-  corrections        TimeCorrection[]    @relation("CorrectionOwner")
-  reviewedCorrections TimeCorrection[]   @relation("CorrectionReviewer")
-  sickNotes          SickNote[]          @relation("SickNoteOwner")
-  reviewedSickNotes  SickNote[]          @relation("SickNoteReviewer")
-  announcements      Announcement[]
-  monthLocks         MonthLock[]
-  payrollSnapshots   PayrollSnapshot[]
-  salaryChanges      SalaryChange[]
+  team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
+  ledTeam             Team?               @relation("TeamLeader")
+  sessions            AttendanceSession[]
+  pulses              Pulse[]
+  tasks               Task[]
+  corrections         TimeCorrection[]    @relation("CorrectionOwner")
+  reviewedCorrections TimeCorrection[]    @relation("CorrectionReviewer")
+  sickNotes           SickNote[]          @relation("SickNoteOwner")
+  reviewedSickNotes   SickNote[]          @relation("SickNoteReviewer")
+  announcements       Announcement[]
+  monthLocks          MonthLock[]
+  payrollSnapshots    PayrollSnapshot[]
+  salaryChanges       SalaryChange[]
 
   @@index([teamId])
 }
@@ -240,19 +240,24 @@ model MonthLock {
 }
 
 model PayrollSnapshot {
-  id            Int      @id @default(autoincrement())
-  userId        Int
-  teamId        Int
-  year          Int
-  month         Int
-  hourlyRate    Decimal? @db.Decimal(8, 2)
-  regularHours  Decimal  @db.Decimal(8, 2)
-  overtimeHours Decimal  @db.Decimal(8, 2)
-  basePay       Decimal  @db.Decimal(10, 2)
-  overtimePay   Decimal  @db.Decimal(10, 2)
-  bonus         Decimal  @db.Decimal(10, 2)
-  total         Decimal  @db.Decimal(10, 2)
-  createdAt     DateTime @default(now())
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  teamId           Int
+  year             Int
+  month            Int
+  hourlyRate       Decimal? @db.Decimal(8, 2)
+  regularHours     Decimal  @db.Decimal(8, 2)
+  overtimeHours    Decimal  @db.Decimal(8, 2)
+  // תוספת של Claude: פירוט לפי חוק שעות עבודה ומנוחה
+  overtime125Hours Decimal  @default(0) @db.Decimal(8, 2)
+  overtime150Hours Decimal  @default(0) @db.Decimal(8, 2)
+  restDayHours     Decimal  @default(0) @db.Decimal(8, 2)
+  restDayPay       Decimal  @default(0) @db.Decimal(10, 2)
+  basePay          Decimal  @db.Decimal(10, 2)
+  overtimePay      Decimal  @db.Decimal(10, 2)
+  bonus            Decimal  @db.Decimal(10, 2)
+  total            Decimal  @db.Decimal(10, 2)
+  createdAt        DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
