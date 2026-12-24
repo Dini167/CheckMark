@@ -64,7 +64,15 @@ export async function inviteLeader(admin: { auth: { Authorization: string } }, s
 
 /** A team leader in a new organization of their own (most tests need just one team). */
 export async function createLeader(salary = 80, teamName = 'צוות בדיקות'): Promise<TestUser> {
-  const admin = await createAdmin();
+  return createLeaderIn(await createAdmin(), salary, teamName);
+}
+
+/** A team leader in an existing organization. */
+export async function createLeaderIn(
+  admin: { auth: { Authorization: string } },
+  salary = 80,
+  teamName = 'צוות בדיקות',
+): Promise<TestUser> {
   const { res } = await inviteLeader(admin, salary, teamName);
   return {
     id: res.body.user.id,
