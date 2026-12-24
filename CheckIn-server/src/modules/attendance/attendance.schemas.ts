@@ -71,6 +71,7 @@ export const dayStatusSchema = z.enum([
   'MISSING',
   'MISSING_EXIT',
   'SICK',
+  'LEAVE', // תוספת של Claude
   'NON_WORKING',
   'WEEKEND',
   'FUTURE',
@@ -91,6 +92,14 @@ export const daySchema = z
       .object({ type: z.enum(['HOLIDAY', 'VACATION', 'STUDY_DAY']), note: z.string().nullable() })
       .nullable(),
     sickNote: z.object({ id: z.number().int(), status: z.enum(['PENDING', 'APPROVED', 'REJECTED']) }).nullable(),
+    // תוספת של Claude
+    leave: z
+      .object({
+        id: z.number().int(),
+        type: z.enum(['VACATION', 'RESERVE_DUTY', 'UNPAID']),
+        status: z.enum(['PENDING', 'APPROVED', 'REJECTED']),
+      })
+      .nullable(),
   })
   .openapi('CalendarDay');
 

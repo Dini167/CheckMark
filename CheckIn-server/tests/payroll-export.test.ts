@@ -45,7 +45,7 @@ describe('payroll export — team leader', () => {
     const values = (r: number) => (sheet.getRow(r).values as unknown[]).slice(1);
     expect(values(1)).toContain('שעות נוספות 125%');
     const yossi = [2, 3].map(values).find((v) => v[1] === 'יוסי')!;
-    expect(yossi).toEqual(['צוות א', 'יוסי', expect.any(String), 'עובד', 40, 8.6, 1.4, 0, 0, 344, 70, 0, 0, 414]);
+    expect(yossi).toEqual(['צוות א', 'יוסי', expect.any(String), 'עובד', 40, 8.6, 1.4, 0, 0, 0, 0, 0, 0, 344, 70, 0, 0, 414]);
     expect(values(4)[0]).toBe('סה"כ');
   });
 

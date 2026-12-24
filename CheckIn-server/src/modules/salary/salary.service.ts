@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from '../../common/errors';
 import { prisma } from '../../common/prisma';
 import { rateForMonth, ratesForMonth } from '../../common/salary-rates';
 import { getSessions } from '../../common/worktime';
+import { absencesForMonth, NO_ABSENCES, type Absences } from '../leave/leave.absences'; // תוספת של Claude
 import { DEFAULT_PAY_POLICY, type PayPolicy } from './pay-policy';
 import { CONTENT_TYPES, lockedPayrollRows, renderPayroll, type ExportFormat } from './salary.export';
 import { calculatePay, leaderBonus, type PaySummary } from './salary.calculator';
@@ -35,6 +36,16 @@ function fromSnapshot(s: PayrollSnapshot): PaySummary {
     restDayPay: missing ? null : n(s.restDayPay),
     bonus: missing ? null : n(s.bonus),
     total: missing ? null : n(s.total),
+  };
+}
+
+// תוספת של Claude: ימי ההיעדרות שנשמרו בנעילה
+function absencesFromSnapshot(s: PayrollSnapshot): Absences {
+  return {
+    vacationDays: s.vacationDays,
+    reserveDutyDays: s.reserveDutyDays,
+    unpaidLeaveDays: s.unpaidLeaveDays,
+    sickDays: s.sickDays,
   };
 }
 
@@ -83,10 +94,12 @@ async function computeTeam(teamId: number | null, monthKey: string) {
   const employees = members.filter((m) => m.role === 'EMPLOYEE');
   const employeePay = new Map(employees.map((m) => [m.id, payOf(m)]));
   const bonus = leaderBonus([...employeePay.values()].map((p) => p.total));
+  const absences = await absencesForMonth(teamId, members.map((m) => m.id), monthKey); // תוספת של Claude
 
   return members.map((m) => ({
     user: m,
     pay: m.role === 'TEAM_LEADER' ? payOf(m, bonus) : employeePay.get(m.id)!,
+    absences: absences.get(m.id) ?? NO_ABSENCES,
   }));
 }
 
@@ -96,18 +109,21 @@ async function isLocked(teamId: number | null, monthKey: string) {
   return (await prisma.monthLock.findUnique({ where: { teamId_year_month: { teamId, year, month } } })) !== null;
 }
 
-async function payForUser(user: AuthUser, monthKey: string): Promise<PaySummary & { isLocked: boolean }> {
+async function payForUser(
+  user: AuthUser,
+  monthKey: string,
+): Promise<PaySummary & { isLocked: boolean; absences: Absences }> {
   const { year, month } = parseMonthKey(monthKey);
   if (await isLocked(user.teamId, monthKey)) {
     const snapshot = await prisma.payrollSnapshot.findUnique({
       where: { userId_year_month: { userId: user.id, year, month } },
     });
-    if (snapshot) return { ...fromSnapshot(snapshot), isLocked: true };
+    if (snapshot) return { ...fromSnapshot(snapshot), isLocked: true, absences: absencesFromSnapshot(snapshot) };
   }
 
   if (user.role === 'TEAM_LEADER') {
-    const team = await computeTeam(user.teamId, monthKey);
-    return { ...team.find((t) => t.user.id === user.id)!.pay, isLocked: false };
+    const me = (await computeTeam(user.teamId, monthKey)).find((t) => t.user.id === user.id)!;
+    return { ...me.pay, isLocked: false, absences: me.absences };
   }
 
   const me = await prisma.user.findUniqueOrThrow({
@@ -117,7 +133,8 @@ async function payForUser(user: AuthUser, monthKey: string): Promise<PaySummary 
   const { from, to } = monthRange(monthKey);
   const { policy, holidays } = await payContext(user.teamId, monthKey);
   const sessions = await getSessions(user.id, from, to);
-  return { ...calculatePay(sessions, await rateForMonth(me, monthKey), 0, policy, holidays), isLocked: false };
+  const absences = (await absencesForMonth(user.teamId, [user.id], monthKey)).get(user.id) ?? NO_ABSENCES;
+  return { ...calculatePay(sessions, await rateForMonth(me, monthKey), 0, policy, holidays), isLocked: false, absences };
 }
 
 export async function getMySalary(user: AuthUser, monthKey = currentMonthKey()) {
@@ -150,7 +167,7 @@ export async function getTeamPayroll(leader: AuthUser, monthKey = currentMonthKe
 /** תוספת של Claude: השכר של צוות אחד — לראש הצוות, ולמנהל הארגון שרואה את כל הצוותים. */
 export async function payrollForTeam(teamId: number | null, leaderId: number, monthKey = currentMonthKey()) {
   const locked = await isLocked(teamId, monthKey);
-  let rows: { user: PayUser; pay: PaySummary }[];
+  let rows: { user: PayUser; pay: PaySummary; absences: Absences }[];
 
   if (locked) {
     const { year, month } = parseMonthKey(monthKey);
@@ -158,7 +175,7 @@ export async function payrollForTeam(teamId: number | null, leaderId: number, mo
     const snapshots = await prisma.payrollSnapshot.findMany({ where: { teamId: teamId!, year, month } });
     rows = members.flatMap((m) => {
       const snap = snapshots.find((s) => s.userId === m.id);
-      return snap ? [{ user: m, pay: fromSnapshot(snap) }] : [];
+      return snap ? [{ user: m, pay: fromSnapshot(snap), absences: absencesFromSnapshot(snap) }] : [];
     });
   } else {
     rows = await computeTeam(teamId, monthKey);
@@ -178,6 +195,7 @@ export async function payrollForTeam(teamId: number | null, leaderId: number, mo
       user: { id: r.user.id, name: r.user.name },
       role: r.user.role,
       ...r.pay,
+      absences: r.absences,
       isLocked: locked,
       isCurrentMonth: monthKey === currentMonthKey(),
     })),
@@ -232,6 +250,7 @@ export async function lockTeamMonth(teamId: number, actor: AuthUser, monthKey: s
           restDayPay: r.pay.restDayPay ?? 0,
           bonus: r.pay.bonus ?? 0,
           total: r.pay.total ?? 0,
+          ...r.absences,
         },
       }),
     ),

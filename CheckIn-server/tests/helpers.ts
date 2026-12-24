@@ -11,7 +11,7 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE "PayrollSnapshot", "MonthLock", "Announcement", "NonWorkingDay", "SickNote",
              "TimeCorrection", "Task", "Pulse", "AttendanceSession", "Team", "User",
-             "Invitation", "Organization", "PasswordReset", "AuditLog"
+             "Invitation", "Organization", "PasswordReset", "AuditLog", "LeaveRequest"
     RESTART IDENTITY CASCADE`);
 }
 

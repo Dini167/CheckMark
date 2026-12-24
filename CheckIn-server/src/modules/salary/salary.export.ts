@@ -20,6 +20,10 @@ export interface PayrollRow {
   overtime125Hours: number;
   overtime150Hours: number;
   restDayHours: number;
+  vacationDays: number;
+  reserveDutyDays: number;
+  unpaidLeaveDays: number;
+  sickDays: number;
   basePay: number;
   overtimePay: number;
   restDayPay: number;
@@ -29,8 +33,10 @@ export interface PayrollRow {
 
 const ROLE_NAMES: Record<string, string> = { EMPLOYEE: 'עובד', TEAM_LEADER: 'ראש צוות', ORG_ADMIN: 'מנהל ארגון' };
 
+const NUMBER_FORMATS = { text: '@', hours: '0.00', days: '0', money: '#,##0.00 ₪' } as const;
+
 /** Column order, Hebrew headers and the value type of every column. */
-const COLUMNS: { key: keyof PayrollRow; header: string; kind: 'text' | 'hours' | 'money' }[] = [
+const COLUMNS: { key: keyof PayrollRow; header: string; kind: 'text' | 'hours' | 'days' | 'money' }[] = [
   { key: 'team', header: 'צוות', kind: 'text' },
   { key: 'name', header: 'שם העובד', kind: 'text' },
   { key: 'email', header: 'אימייל', kind: 'text' },
@@ -40,6 +46,10 @@ const COLUMNS: { key: keyof PayrollRow; header: string; kind: 'text' | 'hours' |
   { key: 'overtime125Hours', header: 'שעות נוספות 125%', kind: 'hours' },
   { key: 'overtime150Hours', header: 'שעות נוספות 150%', kind: 'hours' },
   { key: 'restDayHours', header: 'שעות שבת וחג 150%', kind: 'hours' },
+  { key: 'vacationDays', header: 'ימי חופשה', kind: 'days' },
+  { key: 'reserveDutyDays', header: 'ימי מילואים', kind: 'days' },
+  { key: 'unpaidLeaveDays', header: 'ימי חל"ת', kind: 'days' },
+  { key: 'sickDays', header: 'ימי מחלה', kind: 'days' },
   { key: 'basePay', header: 'שכר בסיס', kind: 'money' },
   { key: 'overtimePay', header: 'תשלום שעות נוספות', kind: 'money' },
   { key: 'restDayPay', header: 'תשלום שבת וחג', kind: 'money' },
@@ -66,6 +76,10 @@ export async function lockedPayrollRows(teamIds: number[], monthKey: string): Pr
       overtime125Hours: n(s.overtime125Hours),
       overtime150Hours: n(s.overtime150Hours),
       restDayHours: n(s.restDayHours),
+      vacationDays: s.vacationDays,
+      reserveDutyDays: s.reserveDutyDays,
+      unpaidLeaveDays: s.unpaidLeaveDays,
+      sickDays: s.sickDays,
       basePay: n(s.basePay),
       overtimePay: n(s.overtimePay),
       restDayPay: n(s.restDayPay),
@@ -104,8 +118,8 @@ export async function toXlsx(rows: PayrollRow[], title: string): Promise<Buffer>
   sheet.columns = COLUMNS.map((c) => ({
     header: c.header,
     key: c.key,
-    width: c.kind === 'text' ? (c.key === 'email' ? 28 : 18) : 16,
-    style: c.kind === 'money' ? { numFmt: '#,##0.00 ₪' } : c.kind === 'hours' ? { numFmt: '0.00' } : {},
+    width: c.kind === 'text' ? (c.key === 'email' ? 28 : 18) : c.kind === 'days' ? 12 : 16,
+    style: { numFmt: NUMBER_FORMATS[c.kind] },
   }));
   for (const row of rows) {
     sheet.addRow(Object.fromEntries(COLUMNS.map((c) => [c.key, typeof row[c.key] === 'string' ? safeText(row[c.key] as string) : row[c.key]])));

@@ -9,12 +9,20 @@ const shortDaySchema = z
   .max(4)
   .openapi({ example: 4, description: 'היום המקוצר במגזר הפרטי: 0 = ראשון ... 4 = חמישי' });
 
+const vacationDaysSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(60)
+  .openapi({ example: 12, description: 'ימי חופשה בשנה לעובד (ברירת מחדל; ראש הצוות יכול לשנות לעובד מסוים)' });
+
 export const organizationSchema = z
   .object({
     id: z.number().int(),
     name: z.string(),
     workWeek: workWeekSchema,
     shortDay: shortDaySchema,
+    vacationDaysPerYear: vacationDaysSchema,
     teams: z.array(
       z.object({
         id: z.number().int(),
@@ -29,7 +37,9 @@ export const organizationSchema = z
   .openapi('Organization');
 
 export const updateOrganizationSchema = z
-  .object({ name: organizationNameSchema.optional(), workWeek: workWeekSchema.optional(), shortDay: shortDaySchema.optional() })
+  .object({ name: organizationNameSchema.optional(), workWeek: workWeekSchema.optional(), shortDay: shortDaySchema.optional(),
+    vacationDaysPerYear: vacationDaysSchema.optional(),
+  })
   .refine((v) => Object.keys(v).length > 0, 'יש לשלוח לפחות שדה אחד לעדכון')
   .openapi('UpdateOrganization');
 

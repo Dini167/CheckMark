@@ -12,6 +12,10 @@ const row = (over: Partial<PayrollRow> = {}): PayrollRow => ({
   overtime125Hours: 1.4,
   overtime150Hours: 0,
   restDayHours: 0,
+  vacationDays: 1,
+  reserveDutyDays: 0,
+  unpaidLeaveDays: 0,
+  sickDays: 2,
   basePay: 344,
   overtimePay: 70,
   restDayPay: 0,
@@ -27,7 +31,7 @@ describe('payroll export — CSV', () => {
     const lines = csv.slice(1).trim().split('\r\n');
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain('שם העובד');
-    expect(lines[1]).toBe('פיתוח,יוסי לוי,yossi@x.com,עובד,40,8.6,1.4,0,0,344,70,0,0,414');
+    expect(lines[1]).toBe('פיתוח,יוסי לוי,yossi@x.com,עובד,40,8.6,1.4,0,0,1,0,0,2,344,70,0,0,414');
   });
 
   it('quotes commas and quotes, and leaves an empty cell for a missing rate', () => {

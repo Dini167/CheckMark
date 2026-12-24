@@ -63,6 +63,13 @@ enum ReviewStatus {
   REJECTED
 }
 
+// תוספת של Claude: סוגי היעדרות
+enum LeaveType {
+  VACATION // חופשה שנתית — יורדת מהיתרה
+  RESERVE_DUTY // מילואים
+  UNPAID // חופשה ללא תשלום
+}
+
 enum NonWorkingDayType {
   HOLIDAY
   VACATION
@@ -70,23 +77,27 @@ enum NonWorkingDayType {
 }
 
 model User {
-  id                Int       @id @default(autoincrement())
-  name              String    @db.VarChar(80)
-  email             String    @unique @db.VarChar(120)
-  passwordHash      String
-  role              Role
-  hourlyRate        Decimal?  @db.Decimal(8, 2)
-  teamId            Int?
-  organizationId    Int? // תוספת של Claude
+  id                  Int       @id @default(autoincrement())
+  name                String    @db.VarChar(80)
+  email               String    @unique @db.VarChar(120)
+  passwordHash        String
+  role                Role
+  hourlyRate          Decimal?  @db.Decimal(8, 2)
+  teamId              Int?
+  organizationId      Int? // תוספת של Claude
   // תוספת של Claude: אבטחה — טוקנים שנוצרו לפני החלפת סיסמה נפסלים, ואימות דו־שלבי (הסוד שמור מוצפן)
-  passwordChangedAt DateTime?
-  twoFactorSecret   String?   @db.VarChar(200)
-  twoFactorEnabled  Boolean   @default(false)
-  createdAt         DateTime  @default(now())
+  passwordChangedAt   DateTime?
+  twoFactorSecret     String?   @db.VarChar(200)
+  twoFactorEnabled    Boolean   @default(false)
+  /// Annual vacation days for this employee; null = the organization's default.
+  vacationDaysPerYear Int?
+  createdAt           DateTime  @default(now())
 
   organization        Organization?       @relation(fields: [organizationId], references: [id])
   invitationsSent     Invitation[]
   passwordResets      PasswordReset[]
+  leaveRequests       LeaveRequest[]      @relation("LeaveOwner")
+  reviewedLeaves      LeaveRequest[]      @relation("LeaveReviewer")
   team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
   ledTeam             Team?               @relation("TeamLeader")
   sessions            AttendanceSession[]
@@ -107,12 +118,14 @@ model User {
 
 /// תוספת של Claude: ארגון — מעל הצוותים, עם הגדרות השכר שלו.
 model Organization {
-  id        Int      @id @default(autoincrement())
-  name      String   @db.VarChar(80)
-  workWeek  WorkWeek @default(PRIVATE_5)
+  id                  Int      @id @default(autoincrement())
+  name                String   @db.VarChar(80)
+  workWeek            WorkWeek @default(PRIVATE_5)
   /// The short day in a private-sector week (0 = Sunday ... 4 = Thursday).
-  shortDay  Int      @default(4)
-  createdAt DateTime @default(now())
+  shortDay            Int      @default(4)
+  /// Default annual vacation days (by law: 12 work days in a 5-day week in the first years).
+  vacationDaysPerYear Int      @default(12)
+  createdAt           DateTime @default(now())
 
   teams       Team[]
   users       User[]
@@ -303,6 +316,10 @@ model PayrollSnapshot {
   overtimeHours    Decimal  @db.Decimal(8, 2)
   // תוספת של Claude: פירוט לפי חוק שעות עבודה ומנוחה
   overtime125Hours Decimal  @default(0) @db.Decimal(8, 2)
+  vacationDays     Int      @default(0)
+  reserveDutyDays  Int      @default(0)
+  unpaidLeaveDays  Int      @default(0)
+  sickDays         Int      @default(0)
   overtime150Hours Decimal  @default(0) @db.Decimal(8, 2)
   restDayHours     Decimal  @default(0) @db.Decimal(8, 2)
   restDayPay       Decimal  @default(0) @db.Decimal(10, 2)
@@ -363,4 +380,25 @@ model AuditLog {
 
   @@index([organizationId, createdAt])
   @@index([teamId, createdAt])
+}
+
+/// תוספת של Claude: בקשת היעדרות (חופשה, מילואים, חל"ת). ראש הצוות מאשר.
+model LeaveRequest {
+  id           Int          @id @default(autoincrement())
+  userId       Int
+  type         LeaveType
+  fromDate     DateTime     @db.Date
+  toDate       DateTime     @db.Date
+  /// Work days inside the range (weekends and the team's non-working days are not counted).
+  workDays     Int
+  note         String?      @db.VarChar(300)
+  status       ReviewStatus @default(PENDING)
+  reviewedById Int?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  user       User  @relation("LeaveOwner", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+
+  @@index([userId, fromDate])
 }

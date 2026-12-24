@@ -11,6 +11,7 @@ import { salaryModule } from './salary';
 import { nonWorkingDaysModule } from './non-working-days';
 import { announcementsModule } from './announcements';
 import { organizationModule } from './organization'; // תוספת של Claude
+import { leaveModule } from './leave'; // תוספת של Claude
 
 /**
  * ⭐ The list of active features.
@@ -30,4 +31,5 @@ export const modules: AppModule[] = [
   nonWorkingDaysModule, //  /api/non-working-days
   announcementsModule, //   /api/announcements
   organizationModule, //    /api/organization (תוספת של Claude)
+  leaveModule, //           /api/leave (תוספת של Claude)
 ];

@@ -38,6 +38,7 @@ export async function getOrganization(admin: AuthUser) {
     name: organization.name,
     workWeek: organization.workWeek,
     shortDay: organization.shortDay,
+    vacationDaysPerYear: organization.vacationDaysPerYear,
     teams: organization.teams.map((t) => ({
       id: t.id,
       name: t.name,

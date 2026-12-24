@@ -32,6 +32,15 @@ export const paySummarySchema = z
     restDayPay: money(0),
     bonus: money(0).openapi({ description: 'בונוס ראש צוות (5% משכר העובדים). לעובד תמיד 0' }),
     total: money(4100.94),
+    // תוספת של Claude: ימי היעדרות מאושרים בחודש (ימי עבודה בלבד)
+    absences: z
+      .object({
+        vacationDays: z.number().int(),
+        reserveDutyDays: z.number().int(),
+        unpaidLeaveDays: z.number().int(),
+        sickDays: z.number().int(),
+      })
+      .openapi('MonthAbsences'),
     isLocked: z.boolean().openapi({ description: 'true = חודש נעול, הסכום סופי' }),
     isCurrentMonth: z.boolean(),
   })
