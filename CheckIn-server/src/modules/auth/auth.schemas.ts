@@ -15,16 +15,23 @@ const password = z
   .regex(/\d/, 'סיסמה חייבת להכיל לפחות ספרה אחת')
   .openapi({ example: 'Password123' });
 
-export const registerLeaderSchema = z
+// תוספת של Claude: פתיחת ארגון חדש. ראשי צוותים מצטרפים רק בהזמנה ממנהל הארגון.
+export const workWeekSchema = z
+  .enum(['PRIVATE_5', 'PUBLIC_5'])
+  .openapi({ description: 'PRIVATE_5 = מגזר פרטי, 5 ימים (8.6 שעות, יום מקוצר 7.6) · PUBLIC_5 = מגזר ציבורי, 5 ימים (8 שעות)' });
+
+export const organizationNameSchema = z.string().trim().min(2, 'שם הארגון חייב להכיל לפחות 2 תווים').max(80).openapi({ example: 'סטודיו נוכחות בע"מ' });
+
+export const registerOrganizationSchema = z
   .object({
-    role: z.literal('TEAM_LEADER'),
+    role: z.literal('ORG_ADMIN'),
+    organizationName: organizationNameSchema,
     name,
     email,
     password,
-    teamName: z.string().trim().min(2).max(80).openapi({ example: 'צוות פיתוח' }),
-    salary: z.number().min(0, 'שכר לא יכול להיות שלילי').max(1000, 'שכר שעתי יכול להיות עד 1000').openapi({ example: 75, description: 'שכר שעתי' }),
+    workWeek: workWeekSchema.optional(),
   })
-  .openapi('RegisterTeamLeader');
+  .openapi('RegisterOrganization', { description: 'פתיחת ארגון חדש — הנרשם הופך למנהל הארגון' });
 
 export const registerEmployeeSchema = z
   .object({
@@ -38,7 +45,24 @@ export const registerEmployeeSchema = z
     description: 'לעובד אין שדה שכר — כל salary שיישלח יתעלם.',
   });
 
-export const registerSchema = z.discriminatedUnion('role', [registerLeaderSchema, registerEmployeeSchema]);
+export const registerSchema = z.discriminatedUnion('role', [registerOrganizationSchema, registerEmployeeSchema]);
+
+// תוספת של Claude: קבלת הזמנה לארגון
+export const invitationTokenSchema = z.string().trim().min(20).max(100);
+
+export const acceptInvitationSchema = z
+  .object({ token: invitationTokenSchema, name, password })
+  .openapi('AcceptInvitation', { description: 'האימייל נלקח מההזמנה, ולא מהבקשה' });
+
+export const invitationPreviewSchema = z
+  .object({
+    organizationName: z.string(),
+    email: z.string(),
+    role: z.enum(['TEAM_LEADER', 'ORG_ADMIN']),
+    teamName: z.string().nullable(),
+    expiresAt: z.string(),
+  })
+  .openapi('InvitationPreview');
 
 export const loginSchema = z
   .object({
@@ -60,9 +84,10 @@ export const publicUserSchema = z
     id: z.number().int().openapi({ example: 2 }),
     name: z.string().openapi({ example: 'יוסי לוי' }),
     email: z.string().openapi({ example: 'yossi@example.com' }),
-    role: z.enum(['EMPLOYEE', 'TEAM_LEADER']),
+    role: z.enum(['EMPLOYEE', 'TEAM_LEADER', 'ORG_ADMIN']),
     salary: z.number().nullable().openapi({ example: 55, description: 'שכר שעתי. null = טרם נקבע ע"י ראש הצוות' }),
     team: teamInfoSchema.nullable(),
+    organization: z.object({ id: z.number().int(), name: z.string() }).nullable(), // תוספת של Claude
   })
   .openapi('User');
 
@@ -75,3 +100,4 @@ export const authResponseSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;

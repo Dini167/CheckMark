@@ -32,6 +32,7 @@ const at = (day: string, time: string) => zonedTimeToUtc(day, time);
 
 async function wipe() {
   // Order matters because of foreign keys.
+  await prisma.invitation.deleteMany();
   await prisma.payrollSnapshot.deleteMany();
   await prisma.monthLock.deleteMany();
   await prisma.announcement.deleteMany();
@@ -44,21 +45,53 @@ async function wipe() {
   await prisma.user.updateMany({ data: { teamId: null } });
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.organization.deleteMany();
 }
 
-async function createTeam(name: string, joinCode: string, leader: { name: string; email: string; rate: number }, hash: string, joinedAt: Date) {
+async function createTeam(organizationId: number, name: string, joinCode: string, leader: { name: string; email: string; rate: number }, hash: string, joinedAt: Date) {
   const user = await prisma.user.create({
-    data: { name: leader.name, email: leader.email, passwordHash: hash, role: 'TEAM_LEADER', hourlyRate: leader.rate, createdAt: joinedAt },
+    data: { name: leader.name, email: leader.email, passwordHash: hash, role: 'TEAM_LEADER', hourlyRate: leader.rate, organizationId, createdAt: joinedAt },
   });
-  const team = await prisma.team.create({ data: { name, joinCode, leaderId: user.id } });
+  const team = await prisma.team.create({ data: { name, joinCode, leaderId: user.id, organizationId } });
   await prisma.user.update({ where: { id: user.id }, data: { teamId: team.id } });
   return { team, leader: user };
 }
 
 async function createEmployee(teamId: number, name: string, email: string, rate: number | null, hash: string, joinedAt: Date) {
+  const { organizationId } = await prisma.team.findUniqueOrThrow({ where: { id: teamId }, select: { organizationId: true } });
   return prisma.user.create({
-    data: { name, email, passwordHash: hash, role: 'EMPLOYEE', hourlyRate: rate, teamId, createdAt: joinedAt },
+    data: { name, email, passwordHash: hash, role: 'EMPLOYEE', hourlyRate: rate, teamId, organizationId, createdAt: joinedAt },
   });
+}
+
+// תוספת של Claude: ארגון ההדגמה ומנהל הארגון
+const DEMO_ORGANIZATION = 'CheckIn — ארגון הדגמה';
+const DEMO_ADMIN = { name: 'אורית מנהלת', email: 'admin@example.com' };
+
+/**
+ * On a database that already has the demo teams (the live site), puts both demo teams in one
+ * organization and adds the demo organization admin. Touches only the demo data, and only once.
+ */
+async function ensureDemoOrganization(adminPassword: string) {
+  const teams = await prisma.team.findMany({ where: { joinCode: { in: ['TEAM-DEMO1', 'TEAM-DEMO2'] } }, orderBy: { joinCode: 'asc' } });
+  const main = teams[0];
+  if (!main || (await prisma.user.findUnique({ where: { email: DEMO_ADMIN.email } }))) return;
+
+  await prisma.$transaction(async (tx) => {
+    const organizationId = main.organizationId;
+    await tx.organization.update({ where: { id: organizationId }, data: { name: DEMO_ORGANIZATION } });
+    for (const team of teams.slice(1)) {
+      if (team.organizationId === organizationId) continue;
+      await tx.team.update({ where: { id: team.id }, data: { organizationId } });
+      await tx.user.updateMany({ where: { teamId: team.id }, data: { organizationId } });
+      const left = await tx.team.count({ where: { organizationId: team.organizationId } });
+      if (left === 0) await tx.organization.delete({ where: { id: team.organizationId } });
+    }
+    await tx.user.create({
+      data: { ...DEMO_ADMIN, passwordHash: await bcrypt.hash(adminPassword, 10), role: 'ORG_ADMIN', organizationId },
+    });
+  });
+  console.log('Demo organization admin added.');
 }
 
 async function addDay(userId: number, day: string, start: string, end: string | null, location: WorkLocation, summary?: string) {
@@ -87,7 +120,8 @@ async function main() {
   const pw = passwords();
   if (isProduction) {
     if ((await prisma.user.count()) > 0) {
-      console.log('Database already has users — production seed skipped (nothing was changed).');
+      await ensureDemoOrganization(pw.leader);
+      console.log('Database already has users — production seed skipped (only the demo organization was checked).');
       return;
     }
   } else {
@@ -101,8 +135,12 @@ async function main() {
   const start = addDays(today, -35);
   const joined = at(start, '08:00');
 
+  const organization = await prisma.organization.create({ data: { name: DEMO_ORGANIZATION } });
+  await prisma.user.create({ data: { ...DEMO_ADMIN, passwordHash: leaderHash, role: 'ORG_ADMIN', organizationId: organization.id, createdAt: joined } });
+
   // ── Team A: development ──────────────────────────────────────────
   const { team: dev, leader: dana } = await createTeam(
+    organization.id,
     'צוות פיתוח',
     'TEAM-DEMO1',
     { name: 'דנה ישראלי', email: 'dana@example.com', rate: 80 },
@@ -116,6 +154,7 @@ async function main() {
 
   // ── Team B: marketing (used to check that leaders can't see other teams) ──
   const { team: mkt, leader: avi } = await createTeam(
+    organization.id,
     'צוות שיווק',
     'TEAM-DEMO2',
     { name: 'אבי מזרחי', email: 'avi@example.com', rate: 75 },

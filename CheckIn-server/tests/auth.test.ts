@@ -5,16 +5,22 @@ import { PASSWORD, api, createEmployee, createLeader, resetDb } from './helpers'
 beforeEach(resetDb);
 
 describe('auth — register', () => {
-  it('team leader registration creates a team with a join code', async () => {
+  it('opening an organization makes the user its admin', async () => {
     const res = await api()
       .post('/api/auth/register')
-      .send({ role: 'TEAM_LEADER', name: 'דנה', email: 'Dana@Test.com', password: PASSWORD, teamName: 'פיתוח', salary: 80 })
+      .send({ role: 'ORG_ADMIN', organizationName: 'סטודיו', name: 'דנה', email: 'Dana@Test.com', password: PASSWORD })
       .expect(201);
 
     expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user).toMatchObject({ email: 'dana@test.com', role: 'TEAM_LEADER', salary: 80 });
-    expect(res.body.user.team.joinCode).toMatch(/^TEAM-[A-Z0-9]{5}$/);
+    expect(res.body.user).toMatchObject({ email: 'dana@test.com', role: 'ORG_ADMIN', team: null, organization: { name: 'סטודיו' } });
     expect(res.body.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('team leaders cannot sign themselves up — only an invitation creates a leader', async () => {
+    await api()
+      .post('/api/auth/register')
+      .send({ role: 'TEAM_LEADER', name: 'דנה', email: 'dana@test.com', password: PASSWORD, teamName: 'פיתוח', salary: 80 })
+      .expect(400);
   });
 
   it('employee joins with the code; a salary sent by the employee is ignored', async () => {
@@ -62,7 +68,8 @@ describe('auth — login and tokens', () => {
   it('logs in with correct credentials', async () => {
     await api()
       .post('/api/auth/register')
-      .send({ role: 'TEAM_LEADER', name: 'דנה', email: 'dana@test.com', password: PASSWORD, teamName: 'פיתוח', salary: 80 });
+      .send({ role: 'ORG_ADMIN', organizationName: 'סטודיו', name: 'דנה', email: 'dana@test.com', password: PASSWORD })
+      .expect(201);
 
     const res = await api().post('/api/auth/login').send({ email: 'dana@test.com', password: PASSWORD }).expect(200);
     expect(res.body.token).toEqual(expect.any(String));

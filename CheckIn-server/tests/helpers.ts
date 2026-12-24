@@ -10,7 +10,8 @@ export const api = () => request(app);
 export async function resetDb() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE "PayrollSnapshot", "MonthLock", "Announcement", "NonWorkingDay", "SickNote",
-             "TimeCorrection", "Task", "Pulse", "AttendanceSession", "Team", "User"
+             "TimeCorrection", "Task", "Pulse", "AttendanceSession", "Team", "User",
+             "Invitation", "Organization"
     RESTART IDENTITY CASCADE`);
 }
 
@@ -34,11 +35,37 @@ export interface TestUser {
 let counter = 0;
 const uniqueEmail = (prefix: string) => `${prefix}${++counter}@test.com`;
 
-export async function createLeader(salary = 80, teamName = 'צוות בדיקות'): Promise<TestUser> {
+const asUser = (body: { token: string; user: { id: number } }) => ({
+  id: body.user.id,
+  token: body.token,
+  auth: { Authorization: `Bearer ${body.token}` },
+});
+
+/** Opens a new organization; the registered user is its admin. */
+export async function createAdmin(organizationName = 'ארגון בדיקות') {
   const res = await api()
     .post('/api/auth/register')
-    .send({ role: 'TEAM_LEADER', name: 'ראש צוות', email: uniqueEmail('leader'), password: PASSWORD, teamName, salary })
+    .send({ role: 'ORG_ADMIN', organizationName, name: 'מנהלת ארגון', email: uniqueEmail('admin'), password: PASSWORD })
     .expect(201);
+  return { ...asUser(res.body), organizationId: res.body.user.organization.id as number };
+}
+
+/** Invites a team leader (as the org admin) and accepts the invitation. Returns the invitation link token too. */
+export async function inviteLeader(admin: { auth: { Authorization: string } }, salary = 80, teamName = 'צוות בדיקות') {
+  const invitation = await api()
+    .post('/api/organization/invitations')
+    .set(admin.auth)
+    .send({ email: uniqueEmail('leader'), role: 'TEAM_LEADER', teamName, hourlyRate: salary })
+    .expect(201);
+  const token = (invitation.body.inviteUrl as string).split('/invite/')[1]!;
+  const res = await api().post('/api/auth/invitations/accept').send({ token, name: 'ראש צוות', password: PASSWORD }).expect(201);
+  return { res, token };
+}
+
+/** A team leader in a new organization of their own (most tests need just one team). */
+export async function createLeader(salary = 80, teamName = 'צוות בדיקות'): Promise<TestUser> {
+  const admin = await createAdmin();
+  const { res } = await inviteLeader(admin, salary, teamName);
   return {
     id: res.body.user.id,
     token: res.body.token,

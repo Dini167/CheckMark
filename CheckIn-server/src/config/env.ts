@@ -9,6 +9,10 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('12h'),
   CORS_ORIGINS: z.string().default('*'),
   APP_TIMEZONE: z.string().default('Asia/Jerusalem'),
+  // תוספת של Claude: כתובת האתר (לקישורים במיילים) ושליחת מיילים דרך Resend. בלי מפתח — לא נשלחים מיילים.
+  APP_URL: z.string().url().default('http://localhost:5180'),
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().default('CheckIn <onboarding@resend.dev>'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,4 +1,4 @@
-import type { PayrollSnapshot } from '@prisma/client';
+import type { PayrollSnapshot, Role } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
 import { addMonths, currentMonthKey, dateKey, dbToKey, keyToDb, monthRange, parseMonthKey, toMonthKey } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
@@ -11,7 +11,7 @@ import { calculatePay, leaderBonus, type PaySummary } from './salary.calculator'
 interface PayUser {
   id: number;
   name: string;
-  role: 'EMPLOYEE' | 'TEAM_LEADER';
+  role: Role;
   hourlyRate: { toNumber(): number } | null;
 }
 
@@ -45,18 +45,22 @@ async function teamMembers(teamId: number | null): Promise<PayUser[]> {
 }
 
 /**
- * תוספת של Claude: מה שהחישוב צריך מעבר לשעות — מדיניות השכר והחגים של הצוות באותו חודש.
+ * תוספת של Claude: מה שהחישוב צריך מעבר לשעות — הגדרות השכר של הארגון והחגים של הצוות באותו חודש.
  */
 async function payContext(teamId: number | null, monthKey: string): Promise<{ policy: PayPolicy; holidays: Set<string> }> {
+  if (teamId === null) return { policy: DEFAULT_PAY_POLICY, holidays: new Set() };
   const { from, to } = monthRange(monthKey);
-  const holidays =
-    teamId === null
-      ? []
-      : await prisma.nonWorkingDay.findMany({
-          where: { teamId, type: 'HOLIDAY', date: { gte: keyToDb(from), lte: keyToDb(to) } },
-          select: { date: true },
-        });
-  return { policy: DEFAULT_PAY_POLICY, holidays: new Set(holidays.map((h) => dbToKey(h.date))) };
+  const [team, holidays] = await Promise.all([
+    prisma.team.findUnique({ where: { id: teamId }, select: { organization: { select: { workWeek: true, shortDay: true } } } }),
+    prisma.nonWorkingDay.findMany({
+      where: { teamId, type: 'HOLIDAY', date: { gte: keyToDb(from), lte: keyToDb(to) } },
+      select: { date: true },
+    }),
+  ]);
+  return {
+    policy: team?.organization ?? DEFAULT_PAY_POLICY,
+    holidays: new Set(holidays.map((h) => dbToKey(h.date))),
+  };
 }
 
 /** Live (unlocked) pay for every member of a team, including the leader's bonus. */

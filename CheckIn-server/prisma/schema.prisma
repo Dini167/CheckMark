@@ -13,6 +13,13 @@ datasource db {
 enum Role {
   EMPLOYEE
   TEAM_LEADER
+  ORG_ADMIN // תוספת של Claude: מנהל הארגון
+}
+
+// תוספת של Claude: מבנה שבוע העבודה לחישוב השכר לפי החוק
+enum WorkWeek {
+  PRIVATE_5 // מגזר פרטי, 5 ימים: 8.6 שעות ויום מקוצר של 7.6
+  PUBLIC_5 // מגזר ציבורי, 5 ימים: 8 שעות
 }
 
 enum WorkLocation {
@@ -63,15 +70,18 @@ enum NonWorkingDayType {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  name         String   @db.VarChar(80)
-  email        String   @unique @db.VarChar(120)
-  passwordHash String
-  role         Role
-  hourlyRate   Decimal? @db.Decimal(8, 2)
-  teamId       Int?
-  createdAt    DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  name           String   @db.VarChar(80)
+  email          String   @unique @db.VarChar(120)
+  passwordHash   String
+  role           Role
+  hourlyRate     Decimal? @db.Decimal(8, 2)
+  teamId         Int?
+  organizationId Int? // תוספת של Claude
+  createdAt      DateTime @default(now())
 
+  organization        Organization?       @relation(fields: [organizationId], references: [id])
+  invitationsSent     Invitation[]
   team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
   ledTeam             Team?               @relation("TeamLeader")
   sessions            AttendanceSession[]
@@ -87,15 +97,53 @@ model User {
   salaryChanges       SalaryChange[]
 
   @@index([teamId])
+  @@index([organizationId])
+}
+
+/// תוספת של Claude: ארגון — מעל הצוותים, עם הגדרות השכר שלו.
+model Organization {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(80)
+  workWeek  WorkWeek @default(PRIVATE_5)
+  /// The short day in a private-sector week (0 = Sunday ... 4 = Thursday).
+  shortDay  Int      @default(4)
+  createdAt DateTime @default(now())
+
+  teams       Team[]
+  users       User[]
+  invitations Invitation[]
+}
+
+/// תוספת של Claude: הזמנה של ראש צוות או מנהל לארגון. רק ה־hash של הקישור נשמר.
+model Invitation {
+  id             Int       @id @default(autoincrement())
+  organizationId Int
+  email          String    @db.VarChar(120)
+  role           Role
+  /// For a team leader: the team that is created when the invitation is accepted.
+  teamName       String?   @db.VarChar(80)
+  hourlyRate     Decimal?  @db.Decimal(8, 2)
+  tokenHash      String    @unique @db.Char(64)
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  invitedById    Int
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model Team {
-  id        Int      @id @default(autoincrement())
-  name      String   @db.VarChar(80)
-  joinCode  String   @unique @db.VarChar(20)
-  leaderId  Int      @unique
-  createdAt DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  name           String   @db.VarChar(80)
+  joinCode       String   @unique @db.VarChar(20)
+  leaderId       Int      @unique
+  organizationId Int // תוספת של Claude
+  createdAt      DateTime @default(now())
 
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   leader           User              @relation("TeamLeader", fields: [leaderId], references: [id])
   members          User[]            @relation("TeamMembers")
   nonWorkingDays   NonWorkingDay[]

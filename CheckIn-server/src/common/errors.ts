@@ -21,6 +21,7 @@ export const unauthorized = (message = 'נדרשת התחברות', code = 'UNAU
 export const forbidden = (message = 'אין לך הרשאה לבצע פעולה זו') => new AppError(403, 'FORBIDDEN', message);
 export const notFound = (message = 'המשאב המבוקש לא נמצא') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (message: string, code = 'CONFLICT') => new AppError(409, code, message);
+export const gone = (message: string, code = 'GONE') => new AppError(410, code, message); // תוספת של Claude
 
 export function zodDetails(err: ZodError) {
   return err.issues.map((i) => ({ field: i.path.join('.'), message: i.message }));

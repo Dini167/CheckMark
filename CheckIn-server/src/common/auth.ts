@@ -11,6 +11,7 @@ export interface AuthUser {
   email: string;
   role: Role;
   teamId: number | null;
+  organizationId: number | null; // תוספת של Claude
 }
 
 declare global {
@@ -57,7 +58,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 
   const user = await prisma.user.findUnique({
     where: { id: Number(payload.sub) },
-    select: { id: true, name: true, email: true, role: true, teamId: true },
+    select: { id: true, name: true, email: true, role: true, teamId: true, organizationId: true },
   });
   if (!user) throw unauthorized('המשתמש לא קיים', 'TOKEN_INVALID');
 

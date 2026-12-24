@@ -5,7 +5,7 @@ import { errorSchema } from './zod';
 
 export const BEARER = 'bearerAuth';
 
-type Access = 'public' | 'user' | 'leader';
+type Access = 'public' | 'user' | 'leader' | 'admin';
 
 const errorText: Record<number, string> = {
   400: 'נתונים לא תקינים (VALIDATION_ERROR) או פעולה לא חוקית',
@@ -40,12 +40,14 @@ export function documentEndpoint(registry: OpenAPIRegistry, doc: EndpointDoc): v
       ? '🔓 פתוח — לא נדרש טוקן.'
       : doc.access === 'user'
         ? '🔑 נדרש Bearer Token של כל משתמש מחובר.'
-        : '👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.';
+        : doc.access === 'leader'
+          ? '👑 נדרש Bearer Token של **ראש צוות**. עובד יקבל 403.'
+          : '🏢 נדרש Bearer Token של **מנהל ארגון**. כל תפקיד אחר יקבל 403.';
 
   const errors = new Set(doc.errors ?? []);
   if (doc.body || doc.query || doc.params || doc.multipartBody) errors.add(400);
   if (doc.access !== 'public') errors.add(401);
-  if (doc.access === 'leader') errors.add(403);
+  if (doc.access === 'leader' || doc.access === 'admin') errors.add(403);
 
   const responses: RouteConfig['responses'] = {
     [doc.success.status]: {
