@@ -97,6 +97,7 @@ model User {
   invitationsSent     Invitation[]
   passwordResets      PasswordReset[]
   leaveRequests       LeaveRequest[]      @relation("LeaveOwner")
+  pushSubscriptions   PushSubscription[]
   reviewedLeaves      LeaveRequest[]      @relation("LeaveReviewer")
   team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
   ledTeam             Team?               @relation("TeamLeader")
@@ -195,6 +196,8 @@ model Pulse {
   workDate     DateTime  @db.Date
   scheduledAt  DateTime
   answeredAt   DateTime?
+  /// תוספת של Claude: when the push notification for this check was sent (null = not yet).
+  notifiedAt   DateTime?
   responseText String?   @db.VarChar(150)
   createdAt    DateTime  @default(now())
 
@@ -401,4 +404,18 @@ model LeaveRequest {
   reviewedBy User? @relation("LeaveReviewer", fields: [reviewedById], references: [id])
 
   @@index([userId, fromDate])
+}
+
+/// תוספת של Claude: מכשיר שאישר התראות דחיפה (Web Push). כל דפדפן של משתמש הוא מנוי נפרד.
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  endpoint  String   @unique
+  p256dh    String   @db.VarChar(200)
+  auth      String   @db.VarChar(100)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

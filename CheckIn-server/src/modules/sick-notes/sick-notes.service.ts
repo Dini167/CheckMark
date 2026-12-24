@@ -5,6 +5,7 @@ import { audit } from '../../common/audit'; // תוספת של Claude
 import { now } from '../../common/clock';
 import { daysBetween, dbToKey, keyToDb } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
+import { emit } from '../../common/events'; // תוספת של Claude
 import { prisma } from '../../common/prisma';
 import { getTeamMemberIds } from '../../common/team-access';
 import type { z } from '../../common/zod';
@@ -111,6 +112,7 @@ export async function createSickNote(
     },
     select: listSelect,
   });
+  await emit('requestSubmitted', { userId: user.id, teamId: user.teamId, kind: 'SICK_NOTE' }); // תוספת של Claude
   await audit({ actor: user, action: 'SICK_NOTE_SUBMITTED', entityType: 'SickNote', entityId: created.id, details: { fromDate: input.fromDate, toDate: input.toDate } });
   return (await toDtos([created]))[0];
 }

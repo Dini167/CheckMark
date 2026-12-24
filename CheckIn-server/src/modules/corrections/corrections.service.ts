@@ -5,6 +5,7 @@ import { audit } from '../../common/audit'; // תוספת של Claude
 import { now } from '../../common/clock';
 import { dbToKey, keyToDb, startOfDay, timeOfDay, todayKey, weekStartKey, zonedTimeToUtc } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
+import { emit } from '../../common/events'; // תוספת של Claude
 import { prisma } from '../../common/prisma';
 import { getTeamMemberIds, isMonthLocked } from '../../common/team-access';
 import type { z } from '../../common/zod';
@@ -187,6 +188,7 @@ export async function createCorrection(user: AuthUser, input: CreateInput) {
     );
     return correction.id;
   });
+  if (!isSelf) await emit('requestSubmitted', { userId: user.id, teamId: user.teamId, kind: 'CORRECTION' }); // תוספת של Claude
 
   return toDto(await prisma.timeCorrection.findUniqueOrThrow({ where: { id }, include }));
 }

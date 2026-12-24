@@ -13,6 +13,7 @@ import { announcementsModule } from './announcements';
 import { organizationModule } from './organization'; // תוספת של Claude
 import { leaveModule } from './leave'; // תוספת של Claude
 import { dashboardModule } from './dashboard'; // תוספת של Claude
+import { pushModule } from './push'; // תוספת של Claude
 
 /**
  * ⭐ The list of active features.
@@ -34,4 +35,5 @@ export const modules: AppModule[] = [
   organizationModule, //    /api/organization (תוספת של Claude)
   leaveModule, //           /api/leave (תוספת של Claude)
   dashboardModule, //       /api/dashboard (תוספת של Claude)
+  pushModule, //            /api/push (תוספת של Claude)
 ];

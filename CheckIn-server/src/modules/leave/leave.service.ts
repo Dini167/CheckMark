@@ -5,6 +5,7 @@ import type { AuthUser } from '../../common/auth';
 import { now } from '../../common/clock';
 import { addDays, daysBetween, dbToKey, isWorkDay, keyToDb, todayKey } from '../../common/dates';
 import { badRequest, conflict, notFound } from '../../common/errors';
+import { emit } from '../../common/events';
 import { prisma } from '../../common/prisma';
 import { getTeamMemberIds, getTeamMemberOrThrow, isMonthLocked } from '../../common/team-access';
 import type { CreateLeaveInput } from './leave.schemas';
@@ -154,6 +155,7 @@ export async function create(user: AuthUser, input: CreateLeaveInput) {
     );
     return row;
   });
+  await emit('requestSubmitted', { userId: user.id, teamId: user.teamId, kind: 'LEAVE' });
   return toDto(created);
 }
 

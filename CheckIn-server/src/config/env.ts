@@ -15,6 +15,10 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default('CheckIn <onboarding@resend.dev>'),
   /** Optional: key for encrypting two-factor secrets (default: derived from JWT_SECRET). */
   TWO_FACTOR_KEY: z.string().min(32).optional(),
+  // תוספת של Claude: התראות דחיפה (Web Push). בלי שני המפתחות — ההתראות כבויות והאתר עובד כרגיל.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
 });
 
 const parsed = envSchema.safeParse(process.env);

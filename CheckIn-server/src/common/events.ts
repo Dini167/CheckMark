@@ -7,6 +7,8 @@ import type { Role, WorkLocation } from '@prisma/client';
  */
 export interface AppEvents {
   clockIn: { userId: number; role: Role; location: WorkLocation; workDate: string; at: Date; firstOfDay: boolean };
+  /** תוספת של Claude: an employee sent a request that waits for the team leader. */
+  requestSubmitted: { userId: number; teamId: number | null; kind: 'CORRECTION' | 'SICK_NOTE' | 'LEAVE' };
 }
 
 type Handler<K extends keyof AppEvents> = (payload: AppEvents[K]) => Promise<void> | void;
