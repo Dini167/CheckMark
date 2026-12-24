@@ -11,3 +11,6 @@ organizationRouter.patch('/', controller.update);
 organizationRouter.get('/invitations', controller.listInvitations);
 organizationRouter.post('/invitations', controller.createInvitation);
 organizationRouter.delete('/invitations/:id', controller.revokeInvitation);
+organizationRouter.get('/payroll', controller.payroll);
+organizationRouter.post('/payroll/lock', controller.lockPayroll);
+organizationRouter.get('/payroll/export', controller.exportPayroll);

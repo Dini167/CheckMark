@@ -63,3 +63,21 @@ export const createdInvitationSchema = invitationSchema
     emailSent: z.boolean().openapi({ description: 'false = שירות המיילים לא מוגדר, ויש לשלוח את הקישור ידנית' }),
   })
   .openapi('CreatedInvitation');
+
+export const organizationPayrollSchema = z
+  .object({
+    month: z.string().openapi({ example: '2026-11' }),
+    teams: z.array(
+      z.object({
+        team: userSummarySchema.openapi({ description: 'id ושם הצוות' }),
+        leader: userSummarySchema,
+        isLocked: z.boolean(),
+        memberCount: z.number().int(),
+        membersMissingSalary: z.number().int(),
+        teamTotal: z.number(),
+      }),
+    ),
+    organizationTotal: z.number(),
+    allLocked: z.boolean(),
+  })
+  .openapi('OrganizationPayroll');

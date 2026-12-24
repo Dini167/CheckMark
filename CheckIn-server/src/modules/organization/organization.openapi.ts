@@ -1,11 +1,13 @@
 // תוספת של Claude
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { documentEndpoint } from '../../common/openapi';
-import { idParamSchema, z } from '../../common/zod';
+import { idParamSchema, monthKeySchema, z } from '../../common/zod';
+import { downloadSchema, exportQuerySchema, lockMonthSchema } from '../salary/salary.schemas';
 import {
   createdInvitationSchema,
   createInvitationSchema,
   invitationSchema,
+  organizationPayrollSchema,
   organizationSchema,
   updateOrganizationSchema,
 } from './organization.schemas';
@@ -62,5 +64,38 @@ export function registerOrganizationDocs(registry: OpenAPIRegistry) {
     params: idParamSchema,
     success: { status: 204, description: 'בוטלה' },
     errors: [404],
+  });
+
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/organization/payroll',
+    tag,
+    summary: 'סיכום שכר לכל הצוותים בחודש',
+    access: 'admin',
+    query: z.object({ month: monthKeySchema }),
+    success: { status: 200, description: 'סכום לכל צוות ולארגון', schema: organizationPayrollSchema },
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/organization/payroll/lock',
+    tag,
+    summary: 'נעילת החודש בכל הצוותים שעוד לא ננעלו',
+    access: 'admin',
+    body: lockMonthSchema,
+    success: { status: 201, description: 'ננעל', schema: organizationPayrollSchema },
+    errors: [409],
+  });
+
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/organization/payroll/export',
+    tag,
+    summary: 'קובץ שכר אחד לכל הארגון (אקסל או CSV)',
+    description: 'רק אחרי שהחודש ננעל בכל הצוותים.',
+    access: 'admin',
+    query: exportQuerySchema,
+    success: { status: 200, description: 'הקובץ', schema: downloadSchema, contentType: 'application/octet-stream' },
+    errors: [409],
   });
 }

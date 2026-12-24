@@ -3,12 +3,14 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
 import { now } from '../../common/clock';
 import { env } from '../../config/env';
-import { conflict, notFound } from '../../common/errors';
+import { badRequest, conflict, notFound } from '../../common/errors';
 import { sendEmail } from '../../common/mailer';
 import { prisma } from '../../common/prisma';
 import { createSecureToken } from '../../common/secure-token';
 import type { z } from '../../common/zod';
 import type { createInvitationSchema, updateOrganizationSchema } from './organization.schemas';
+import { isTeamMonthLocked, lockTeamMonth, payrollForTeam } from '../salary/salary.service';
+import { CONTENT_TYPES, lockedPayrollRows, renderPayroll, type ExportFormat } from '../salary/salary.export';
 
 const INVITATION_DAYS = 7;
 const ROLE_NAMES = { TEAM_LEADER: 'ראש צוות', ORG_ADMIN: 'מנהל ארגון' } as const;
@@ -123,4 +125,65 @@ export async function revokeInvitation(admin: AuthUser, id: number) {
     where: { id, organizationId: organizationIdOf(admin), acceptedAt: null },
   });
   if (deleted.count === 0) throw notFound('ההזמנה לא נמצאה, או שכבר נוצלה');
+}
+
+// שכר בכל הארגון
+
+async function organizationTeams(admin: AuthUser) {
+  return prisma.team.findMany({
+    where: { organizationId: organizationIdOf(admin) },
+    select: { id: true, name: true, leader: { select: { id: true, name: true } } },
+    orderBy: { name: 'asc' },
+  });
+}
+
+/** Pay totals of every team for one month, and whether each month is already locked. */
+export async function payrollSummary(admin: AuthUser, monthKey: string) {
+  const teams = await organizationTeams(admin);
+  const rows = await Promise.all(
+    teams.map(async (t) => {
+      const payroll = await payrollForTeam(t.id, t.leader.id, monthKey);
+      return {
+        team: { id: t.id, name: t.name },
+        leader: t.leader,
+        isLocked: payroll.isLocked,
+        memberCount: payroll.members.length,
+        membersMissingSalary: payroll.membersMissingSalary,
+        teamTotal: payroll.teamTotal,
+      };
+    }),
+  );
+  return {
+    month: monthKey,
+    teams: rows,
+    organizationTotal: Math.round(rows.reduce((sum, r) => sum + r.teamTotal, 0) * 100) / 100,
+    allLocked: rows.every((r) => r.isLocked),
+  };
+}
+
+/** Locks the month for every team that is not locked yet. */
+export async function lockAllTeams(admin: AuthUser, monthKey: string) {
+  const teams = await organizationTeams(admin);
+  const open = [];
+  for (const t of teams) if (!(await isTeamMonthLocked(t.id, monthKey))) open.push(t);
+  if (teams.length === 0) throw badRequest('אין עדיין צוותים בארגון', 'NO_TEAMS');
+  if (open.length === 0) throw conflict('החודש כבר נעול בכל הצוותים', 'ALREADY_LOCKED');
+  for (const t of open) await lockTeamMonth(t.id, admin.id, monthKey);
+  return payrollSummary(admin, monthKey);
+}
+
+/** One payroll file for the whole organization. Every team must be locked first. */
+export async function exportPayroll(admin: AuthUser, monthKey: string, format: ExportFormat) {
+  const teams = await organizationTeams(admin);
+  const unlocked = [];
+  for (const t of teams) if (!(await isTeamMonthLocked(t.id, monthKey))) unlocked.push(t.name);
+  if (unlocked.length > 0) {
+    throw conflict(`יש לנעול את החודש בכל הצוותים לפני הייצוא. עוד לא ננעלו: ${unlocked.join(', ')}`, 'MONTH_NOT_LOCKED');
+  }
+  const rows = await lockedPayrollRows(teams.map((t) => t.id), monthKey);
+  return {
+    body: await renderPayroll(rows, format, `שכר ${monthKey}`),
+    filename: `payroll-${monthKey}.${format}`,
+    contentType: CONTENT_TYPES[format],
+  };
 }

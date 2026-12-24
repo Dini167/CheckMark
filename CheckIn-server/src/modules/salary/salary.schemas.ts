@@ -6,6 +6,13 @@ export const monthQuerySchema = z.object({
 
 export const lockMonthSchema = z.object({ month: monthKeySchema }).openapi('LockMonthRequest');
 
+// תוספת של Claude: ייצוא שכר של חודש נעול
+export const exportQuerySchema = z.object({
+  month: monthKeySchema,
+  format: z.enum(['xlsx', 'csv']).default('xlsx').openapi({ description: 'xlsx = אקסל · csv = לתוכנת שכר' }),
+});
+export const downloadSchema = z.string().openapi({ type: 'string', format: 'binary' });
+
 const money = (example: number) => z.number().nullable().openapi({ example, description: 'null = השכר השעתי עוד לא נקבע' });
 
 export const paySummarySchema = z

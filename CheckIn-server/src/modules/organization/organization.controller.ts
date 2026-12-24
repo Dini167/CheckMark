@@ -2,7 +2,10 @@
 import type { Request, Response } from 'express';
 import { currentUser } from '../../common/auth';
 import { parse, parseId } from '../../common/validate';
+import { sendDownload } from '../../common/download';
+import { exportQuerySchema, lockMonthSchema } from '../salary/salary.schemas';
 import { createInvitationSchema, updateOrganizationSchema } from './organization.schemas';
+import { monthKeySchema, z } from '../../common/zod';
 import * as service from './organization.service';
 
 export async function get(req: Request, res: Response) {
@@ -24,4 +27,22 @@ export async function createInvitation(req: Request, res: Response) {
 export async function revokeInvitation(req: Request, res: Response) {
   await service.revokeInvitation(currentUser(req), parseId(req.params.id));
   res.status(204).end();
+}
+
+const monthQuery = z.object({ month: monthKeySchema });
+
+export async function payroll(req: Request, res: Response) {
+  const { month } = parse(monthQuery, req.query);
+  res.json(await service.payrollSummary(currentUser(req), month));
+}
+
+export async function lockPayroll(req: Request, res: Response) {
+  const { month } = parse(lockMonthSchema, req.body);
+  res.status(201).json(await service.lockAllTeams(currentUser(req), month));
+}
+
+export async function exportPayroll(req: Request, res: Response) {
+  const { month, format } = parse(exportQuerySchema, req.query);
+  const file = await service.exportPayroll(currentUser(req), month, format);
+  sendDownload(res, file.body, file.filename, file.contentType);
 }

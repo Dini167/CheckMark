@@ -10,3 +10,4 @@ salaryRouter.get('/me/history', controller.myHistory);
 salaryRouter.get('/team', requireRole('TEAM_LEADER'), controller.team);
 salaryRouter.get('/locks', requireRole('TEAM_LEADER'), controller.locks);
 salaryRouter.post('/locks', requireRole('TEAM_LEADER'), controller.lock);
+salaryRouter.get('/export', requireRole('TEAM_LEADER'), controller.exportTeam); // תוספת של Claude

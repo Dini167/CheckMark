@@ -6,6 +6,7 @@ import { prisma } from '../../common/prisma';
 import { rateForMonth, ratesForMonth } from '../../common/salary-rates';
 import { getSessions } from '../../common/worktime';
 import { DEFAULT_PAY_POLICY, type PayPolicy } from './pay-policy';
+import { CONTENT_TYPES, lockedPayrollRows, renderPayroll, type ExportFormat } from './salary.export';
 import { calculatePay, leaderBonus, type PaySummary } from './salary.calculator';
 
 interface PayUser {
@@ -142,25 +143,30 @@ export async function getMyHistory(user: AuthUser) {
 }
 
 export async function getTeamPayroll(leader: AuthUser, monthKey = currentMonthKey()) {
-  const locked = await isLocked(leader.teamId, monthKey);
+  return payrollForTeam(leader.teamId, leader.id, monthKey);
+}
+
+/** תוספת של Claude: השכר של צוות אחד — לראש הצוות, ולמנהל הארגון שרואה את כל הצוותים. */
+export async function payrollForTeam(teamId: number | null, leaderId: number, monthKey = currentMonthKey()) {
+  const locked = await isLocked(teamId, monthKey);
   let rows: { user: PayUser; pay: PaySummary }[];
 
   if (locked) {
     const { year, month } = parseMonthKey(monthKey);
-    const members = await teamMembers(leader.teamId);
-    const snapshots = await prisma.payrollSnapshot.findMany({ where: { teamId: leader.teamId!, year, month } });
+    const members = await teamMembers(teamId);
+    const snapshots = await prisma.payrollSnapshot.findMany({ where: { teamId: teamId!, year, month } });
     rows = members.flatMap((m) => {
       const snap = snapshots.find((s) => s.userId === m.id);
       return snap ? [{ user: m, pay: fromSnapshot(snap) }] : [];
     });
   } else {
-    rows = await computeTeam(leader.teamId, monthKey);
+    rows = await computeTeam(teamId, monthKey);
   }
 
   const employeesTotal = rows
     .filter((r) => r.user.role === 'EMPLOYEE')
     .reduce((sum, r) => sum + (r.pay.total ?? 0), 0);
-  const leaderRow = rows.find((r) => r.user.id === leader.id);
+  const leaderRow = rows.find((r) => r.user.id === leaderId);
   const teamTotal = rows.reduce((sum, r) => sum + (r.pay.total ?? 0), 0);
 
   return {
@@ -183,15 +189,19 @@ export async function getTeamPayroll(leader: AuthUser, monthKey = currentMonthKe
 
 export async function lockMonth(leader: AuthUser, monthKey: string) {
   if (leader.teamId === null) throw notFound('אינך משויך/ת לצוות');
-  if (monthKey >= currentMonthKey()) throw badRequest('אפשר לנעול רק חודש שהסתיים', 'MONTH_NOT_ENDED');
   if (await isLocked(leader.teamId, monthKey)) throw conflict('החודש כבר נעול', 'ALREADY_LOCKED');
+  await lockTeamMonth(leader.teamId, leader.id, monthKey);
+  return getTeamPayroll(leader, monthKey);
+}
 
+/** תוספת של Claude: נעילת חודש לצוות אחד — שומרת צילום של השכר, שלא ישתנה גם אם התעריף ישתנה. */
+export async function lockTeamMonth(teamId: number, lockedById: number, monthKey: string) {
+  if (monthKey >= currentMonthKey()) throw badRequest('אפשר לנעול רק חודש שהסתיים', 'MONTH_NOT_ENDED');
   const { year, month } = parseMonthKey(monthKey);
-  const rows = await computeTeam(leader.teamId, monthKey);
-  const teamId = leader.teamId;
+  const rows = await computeTeam(teamId, monthKey);
 
   await prisma.$transaction([
-    prisma.monthLock.create({ data: { teamId, year, month, lockedById: leader.id } }),
+    prisma.monthLock.create({ data: { teamId, year, month, lockedById } }),
     ...rows.map((r) =>
       prisma.payrollSnapshot.create({
         data: {
@@ -214,9 +224,9 @@ export async function lockMonth(leader: AuthUser, monthKey: string) {
       }),
     ),
   ]);
-
-  return getTeamPayroll(leader, monthKey);
 }
+
+export { isLocked as isTeamMonthLocked };
 
 export async function listLocks(leader: AuthUser) {
   const locks = await prisma.monthLock.findMany({
@@ -229,4 +239,18 @@ export async function listLocks(leader: AuthUser) {
     lockedAt: l.lockedAt.toISOString(),
     lockedBy: l.lockedBy,
   }));
+}
+
+// תוספת של Claude: ייצוא השכר של הצוות. רק חודש נעול, כדי שהקובץ יהיה זהה למה שאושר.
+export async function exportTeamPayroll(leader: AuthUser, monthKey: string, format: ExportFormat) {
+  if (leader.teamId === null) throw notFound('אינך משויך/ת לצוות');
+  if (!(await isLocked(leader.teamId, monthKey))) {
+    throw conflict('יש לנעול את החודש לפני הייצוא, כדי שהקובץ יהיה סופי', 'MONTH_NOT_LOCKED');
+  }
+  const rows = await lockedPayrollRows([leader.teamId], monthKey);
+  return {
+    body: await renderPayroll(rows, format, `שכר ${monthKey}`),
+    filename: `payroll-${monthKey}.${format}`,
+    contentType: CONTENT_TYPES[format],
+  };
 }
