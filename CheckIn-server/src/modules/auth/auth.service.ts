@@ -190,13 +190,17 @@ export async function login(input: LoginInput) {
   const valid = user ? await bcrypt.compare(input.password, user.passwordHash) : false;
   if (!user || !valid) throw unauthorized('אימייל או סיסמה שגויים', 'INVALID_CREDENTIALS');
   // תוספת של Claude: אימות דו־שלבי — נבדק רק אחרי סיסמה נכונה, כדי לא לחשוף למי הוא מופעל
-  if (user.twoFactorEnabled && user.twoFactorSecret) {
-    if (!input.code) throw unauthorized('יש להזין את הקוד מאפליקציית האימות', 'TWO_FACTOR_REQUIRED');
-    if (!authenticator.verify({ token: input.code, secret: decryptSecret(user.twoFactorSecret) })) {
-      throw unauthorized('הקוד שגוי או שפג תוקפו', 'TWO_FACTOR_INVALID');
-    }
-  }
+  checkSecondFactor(user, input.code);
   return buildAuthResponse(user.id);
+}
+
+/** תוספת של Claude: managers who turned on two-factor login need the code on every login (password or Google/Microsoft). */
+export function checkSecondFactor(user: { twoFactorEnabled: boolean; twoFactorSecret: string | null }, code?: string) {
+  if (!user.twoFactorEnabled || !user.twoFactorSecret) return;
+  if (!code) throw unauthorized('יש להזין את הקוד מאפליקציית האימות', 'TWO_FACTOR_REQUIRED');
+  if (!authenticator.verify({ token: code, secret: decryptSecret(user.twoFactorSecret) })) {
+    throw unauthorized('הקוד שגוי או שפג תוקפו', 'TWO_FACTOR_INVALID');
+  }
 }
 
 export async function getMe(userId: number) {
@@ -205,7 +209,7 @@ export async function getMe(userId: number) {
   return toPublicUser(user, await rateForMonth(user));
 }
 
-async function buildAuthResponse(userId: number) {
+export async function buildAuthResponse(userId: number) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: userWithTeam });
   return { token: signToken(user), user: toPublicUser(user, await rateForMonth(user)) };
 }

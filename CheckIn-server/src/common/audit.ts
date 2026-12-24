@@ -52,6 +52,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   LEAVE_APPROVED: 'אישור היעדרות',
   LEAVE_REJECTED: 'דחיית היעדרות',
   VACATION_ENTITLEMENT_CHANGED: 'שינוי מכסת חופשה',
+  SSO_LINKED: 'חיבור חשבון Google/Microsoft',
+  SSO_UNLINKED: 'ניתוק חשבון Google/Microsoft',
   MONTH_LOCKED: 'נעילת חודש שכר',
   PASSWORD_RESET: 'איפוס סיסמה',
   PASSWORD_CHANGED: 'החלפת סיסמה',

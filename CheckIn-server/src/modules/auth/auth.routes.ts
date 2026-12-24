@@ -19,3 +19,9 @@ const managers = requireRole('TEAM_LEADER', 'ORG_ADMIN');
 authRouter.post('/2fa/setup', requireAuth, managers, controller.setupTwoFactor);
 authRouter.post('/2fa/enable', requireAuth, managers, controller.enableTwoFactor);
 authRouter.post('/2fa/disable', requireAuth, managers, loginLimiter, controller.disableTwoFactor);
+// כניסה עם Google / Microsoft — רק לחשבון שהמשתמש חיבר בעצמו
+authRouter.get('/sso/config', controller.ssoConfig);
+authRouter.post('/sso/login', loginLimiter, controller.ssoLogin);
+authRouter.get('/sso/identities', requireAuth, controller.ssoIdentities);
+authRouter.post('/sso/identities', requireAuth, accountLimiter, controller.ssoLink);
+authRouter.delete('/sso/identities/:provider', requireAuth, controller.ssoUnlink);

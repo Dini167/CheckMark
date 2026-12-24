@@ -70,6 +70,12 @@ enum LeaveType {
   UNPAID // חופשה ללא תשלום
 }
 
+// תוספת של Claude: ספקי כניסה חיצוניים
+enum SsoProvider {
+  GOOGLE
+  MICROSOFT
+}
+
 enum NonWorkingDayType {
   HOLIDAY
   VACATION
@@ -98,6 +104,7 @@ model User {
   passwordResets      PasswordReset[]
   leaveRequests       LeaveRequest[]      @relation("LeaveOwner")
   pushSubscriptions   PushSubscription[]
+  ssoIdentities       SsoIdentity[]
   reviewedLeaves      LeaveRequest[]      @relation("LeaveReviewer")
   team                Team?               @relation("TeamMembers", fields: [teamId], references: [id])
   ledTeam             Team?               @relation("TeamLeader")
@@ -418,4 +425,21 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// תוספת של Claude: חשבון Google או Microsoft שהמשתמש חיבר בעצמו (אחרי כניסה עם סיסמה).
+/// הכניסה נבדקת לפי המזהה הקבוע של החשבון אצל הספק, ולא לפי כתובת המייל.
+model SsoIdentity {
+  id        Int         @id @default(autoincrement())
+  userId    Int
+  provider  SsoProvider
+  /// Google: sub. Microsoft: tid:oid (the same person in another organization is another account).
+  subject   String      @db.VarChar(200)
+  email     String?     @db.VarChar(200)
+  createdAt DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
 }

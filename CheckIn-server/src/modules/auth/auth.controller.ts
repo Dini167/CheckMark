@@ -3,6 +3,9 @@ import { currentUser } from '../../common/auth';
 import { parse } from '../../common/validate';
 import {
   acceptInvitationSchema,
+  ssoLoginSchema,
+  ssoProviderParamSchema,
+  ssoTokenSchema,
   changePasswordSchema,
   forgotPasswordSchema,
   invitationTokenSchema,
@@ -13,6 +16,7 @@ import {
   twoFactorDisableSchema,
 } from './auth.schemas';
 import * as service from './auth.service';
+import * as sso from './auth.sso';
 
 export async function register(req: Request, res: Response) {
   const input = parse(registerSchema, req.body);
@@ -61,4 +65,28 @@ export async function enableTwoFactor(req: Request, res: Response) {
 
 export async function disableTwoFactor(req: Request, res: Response) {
   res.json(await service.disableTwoFactor(currentUser(req), parse(twoFactorDisableSchema, req.body).password));
+}
+
+// תוספת של Claude: כניסה עם Google / Microsoft
+export function ssoConfig(_req: Request, res: Response) {
+  res.json(sso.ssoConfig());
+}
+
+export async function ssoLogin(req: Request, res: Response) {
+  const { provider, idToken, code } = parse(ssoLoginSchema, req.body);
+  res.json(await sso.ssoLogin(provider, idToken, code));
+}
+
+export async function ssoIdentities(req: Request, res: Response) {
+  res.json(await sso.listIdentities(currentUser(req)));
+}
+
+export async function ssoLink(req: Request, res: Response) {
+  const { provider, idToken } = parse(ssoTokenSchema, req.body);
+  res.json(await sso.linkIdentity(currentUser(req), provider, idToken));
+}
+
+export async function ssoUnlink(req: Request, res: Response) {
+  const { provider } = parse(ssoProviderParamSchema, req.params);
+  res.json(await sso.unlinkIdentity(currentUser(req), provider));
 }

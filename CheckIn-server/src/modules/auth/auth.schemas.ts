@@ -122,3 +122,30 @@ export const twoFactorSetupSchema = z
   })
   .openapi('TwoFactorSetup');
 export const okSchema = z.object({ ok: z.literal(true) }).openapi('Ok');
+
+// תוספת של Claude: כניסה עם Google / Microsoft
+export const ssoProviderSchema = z.enum(['GOOGLE', 'MICROSOFT']);
+
+export const ssoTokenSchema = z
+  .object({
+    provider: ssoProviderSchema,
+    idToken: z.string().min(20).max(5000).openapi({ description: 'אסימון הזהות (ID token) שהדפדפן קיבל מהספק' }),
+  })
+  .openapi('SsoToken');
+
+export const ssoLoginSchema = ssoTokenSchema
+  .extend({ code: twoFactorCode.optional().openapi({ description: 'נדרש רק למי שהפעיל אימות דו־שלבי' }) })
+  .openapi('SsoLoginRequest');
+
+export const ssoProviderParamSchema = z.object({ provider: ssoProviderSchema });
+
+export const ssoConfigSchema = z
+  .object({
+    google: z.string().nullable().openapi({ description: 'Client ID של Google, או null אם לא הוגדר' }),
+    microsoft: z.string().nullable().openapi({ description: 'Client ID של Microsoft, או null אם לא הוגדר' }),
+  })
+  .openapi('SsoConfig');
+
+export const ssoIdentitiesSchema = z
+  .array(z.object({ provider: ssoProviderSchema, email: z.string().nullable(), createdAt: z.string() }))
+  .openapi('SsoIdentities');

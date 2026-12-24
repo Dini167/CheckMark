@@ -15,6 +15,11 @@ import {
   loginSchema,
   publicUserSchema,
   registerSchema,
+  ssoConfigSchema,
+  ssoIdentitiesSchema,
+  ssoLoginSchema,
+  ssoProviderParamSchema,
+  ssoTokenSchema,
 } from './auth.schemas';
 
 export function registerAuthDocs(registry: OpenAPIRegistry) {
@@ -147,5 +152,58 @@ export function registerAuthDocs(registry: OpenAPIRegistry) {
     body: twoFactorDisableSchema,
     success: { status: 200, description: 'כובה', schema: publicUserSchema },
     errors: [403, 429],
+  });
+
+  // תוספת של Claude: כניסה עם Google / Microsoft
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/auth/sso/config',
+    tag,
+    summary: 'אילו ספקי כניסה הוגדרו',
+    access: 'public',
+    success: { status: 200, description: 'מזהי הלקוח', schema: ssoConfigSchema },
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/sso/login',
+    tag,
+    summary: 'כניסה עם Google או Microsoft',
+    description: 'עובד רק לחשבון שהמשתמש חיבר בעצמו בעמוד החשבון. מנהל עם אימות דו־שלבי שולח גם את הקוד.',
+    access: 'public',
+    body: ssoLoginSchema,
+    success: { status: 200, description: 'מחובר', schema: authResponseSchema },
+    errors: [401, 429],
+  });
+
+  documentEndpoint(registry, {
+    method: 'get',
+    path: '/api/auth/sso/identities',
+    tag,
+    summary: 'החשבונות החיצוניים שמחוברים אליי',
+    access: 'user',
+    success: { status: 200, description: 'רשימה', schema: ssoIdentitiesSchema },
+  });
+
+  documentEndpoint(registry, {
+    method: 'post',
+    path: '/api/auth/sso/identities',
+    tag,
+    summary: 'חיבור חשבון Google או Microsoft',
+    access: 'user',
+    body: ssoTokenSchema,
+    success: { status: 200, description: 'חובר', schema: ssoIdentitiesSchema },
+    errors: [401, 409],
+  });
+
+  documentEndpoint(registry, {
+    method: 'delete',
+    path: '/api/auth/sso/identities/{provider}',
+    tag,
+    summary: 'ניתוק חשבון חיצוני',
+    access: 'user',
+    params: ssoProviderParamSchema,
+    success: { status: 200, description: 'נותק', schema: ssoIdentitiesSchema },
+    errors: [404],
   });
 }
