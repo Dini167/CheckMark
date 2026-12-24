@@ -64,9 +64,9 @@ export async function deliverDuePulses(): Promise<number> {
 }
 
 const REQUEST_TEXT: Record<AppEvents['requestSubmitted']['kind'], { body: string; url: string }> = {
-  CORRECTION: { body: 'שלח/ה בקשה לתיקון שעות', url: '/leader/corrections' },
-  SICK_NOTE: { body: 'שלח/ה אישור מחלה', url: '/leader/sick-notes' },
-  LEAVE: { body: 'ביקש/ה היעדרות', url: '/leader/leave' },
+  CORRECTION: { body: 'שלח/ה בקשה לתיקון שעות', url: '/team-leader/correction-requests' },
+  SICK_NOTE: { body: 'שלח/ה אישור מחלה', url: '/team-leader/sick-notes' },
+  LEAVE: { body: 'ביקש/ה היעדרות', url: '/team-leader/leave-requests' },
 };
 
 export async function notifyLeader(event: AppEvents['requestSubmitted']) {

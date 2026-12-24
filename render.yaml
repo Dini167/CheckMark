@@ -35,6 +35,29 @@ services:
       # מצב הדגמה: בדיקות הזמינות קופצות דקה וחמש דקות אחרי כניסה מהבית (false = כרגיל)
       - key: PULSE_DEMO
         value: "true"
+      # כתובת האתר, לקישורים שבמיילים (הזמנות, איפוס סיסמה)
+      - key: APP_URL
+        value: https://checkmark-zf5c.onrender.com
+      # שליחת מיילים דרך Resend (resend.com). בלי מפתח — קישורי ההזמנה מוצגים להעתקה, ואיפוס סיסמה לא נשלח
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # התראות דחיפה: זוג מפתחות שנוצר פעם אחת בפקודה npx web-push generate-vapid-keys
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:admin@example.com
+      # כניסה עם Google / Microsoft: מזהי הלקוח מ־Google Cloud Console ומ־Microsoft Entra. בלי מזהה — הכפתור לא מוצג
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      # בדיקה אוטומטית של אישורי מחלה: אותו מפתח Gemini של העוזר. בלי מפתח — הבדיקה כבויה
+      - key: GOOGLE_API_KEY
+        sync: false
 
   - type: web
     name: checkmark-assistant
@@ -69,6 +92,27 @@ services:
     staticPublishPath: dist
     buildFilter:
       paths: ["CheckIn/**"]
+    # כותרות אבטחה: הדפדפן מריץ רק קוד מהאתר עצמו ומהשירותים שמופיעים כאן (Google, Microsoft, השרת והעוזר)
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://checkmark-server.onrender.com https://checkmark-assistant.onrender.com https://accounts.google.com/gsi/ https://login.microsoftonline.com; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=()"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      # the service worker must always be fresh, so a fix reaches every phone
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
     routes:
       # every page of the React app is served by index.html
       - type: rewrite

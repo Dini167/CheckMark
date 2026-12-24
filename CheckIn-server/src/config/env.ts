@@ -10,7 +10,7 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default('*'),
   APP_TIMEZONE: z.string().default('Asia/Jerusalem'),
   // תוספת של Claude: כתובת האתר (לקישורים במיילים) ושליחת מיילים דרך Resend. בלי מפתח — לא נשלחים מיילים.
-  APP_URL: z.string().url().default('http://localhost:5180'),
+  APP_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default('CheckIn <onboarding@resend.dev>'),
   /** Optional: key for encrypting two-factor secrets (default: derived from JWT_SECRET). */
@@ -22,9 +22,14 @@ const envSchema = z.object({
   // תוספת של Claude: כניסה עם Google / Microsoft. בלי מזהה — הכפתור לא מוצג.
   GOOGLE_CLIENT_ID: z.string().optional(),
   MICROSOFT_CLIENT_ID: z.string().optional(),
+  // תוספת של Claude: בדיקה אוטומטית של אישורי מחלה עם Gemini (אותו מפתח כמו של העוזר). בלי מפתח — הבדיקה כבויה.
+  GOOGLE_API_KEY: z.string().optional(),
+  SICK_NOTE_MODEL: z.string().default('gemini-3.5-flash-lite'),
 });
 
-const parsed = envSchema.safeParse(process.env);
+// תוספת של Claude: שדה ריק בקובץ .env (למשל "RESEND_API_KEY=") נחשב כאילו לא הוגדר
+const definedVariables = Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ''));
+const parsed = envSchema.safeParse(definedVariables);
 
 if (!parsed.success) {
   const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
@@ -40,3 +45,9 @@ export const corsOrigins: string[] | '*' =
     : env.CORS_ORIGINS.split(',')
         .map((o) => o.trim())
         .filter(Boolean);
+
+/**
+ * תוספת של Claude: כתובת האתר לקישורים במיילים. בלי APP_URL — הכתובת הראשונה ב־CORS_ORIGINS (זו כתובת האתר),
+ * כדי שקישור הזמנה לא יצביע בטעות על localhost.
+ */
+export const appUrl: string = (env.APP_URL ?? (corsOrigins === '*' ? undefined : corsOrigins[0]) ?? 'http://localhost:5180').replace(/\/$/, '');

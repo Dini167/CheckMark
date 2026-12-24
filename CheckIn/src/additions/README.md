@@ -1,47 +1,58 @@
 # תוספות של Claude
 
 כל מה שנוסף לאתר נמצא בתיקייה הזו, `src/additions/`. שאר הקוד של האתר נכתב ביד.
+בקבצים המקוריים, כל שורה שנוספה או שונתה מסומנת בהערה "תוספת של Claude".
 
-## שורות שנוספו לקבצים המקוריים
+## הקבצים המקוריים שהשתנו
 
-בכל אחת מהשורות האלה יש הערה "תוספת של Claude":
-
-| קובץ מקורי | מה נוסף |
+| קובץ | מה השתנה |
 |---|---|
+| `index.html` | שפה עברית וכיוון מימין לשמאל (`lang="he" dir="rtl"`), תיאור לגוגל, ומניפסט (להתקנה בטלפון ולהתראות באייפון) |
 | `src/App.tsx` | `<SiteAdditions />`: מפעיל את כל התוספות |
+| `src/routes/AppRoutes.tsx` | הנתיבים של העמודים החדשים (`additionRoutes`). הנתיב `*` עבר לסוף, כדי שלא יבלע אותם |
+| `src/routes/ProtectedRoute.tsx` | התפקידים נלקחים מהטיפוס `Role`, כולל מנהל ארגון |
+| `src/components/layout/NavBar.tsx` | התפריטים "ניהול" ו"עוד" לעמודים החדשים; למנהל ארגון אין "הנוכחות שלי" ו"השכר שלי" |
+| `src/utils/getHomePath.ts` | דף הבית של מנהל ארגון: `/organization` |
+| `src/types/user.ts` | התפקיד מנהל ארגון, הארגון, והאם הופעל אימות דו־שלבי |
+| `src/types/register.ts`, `src/api/authApi.ts`, `src/components/auth/RegisterForm.tsx` | בהרשמה: "עובד" או "פתיחת ארגון חדש". ראש צוות מצטרף רק בהזמנה. לשדה התפקיד נוספה תווית (נגישות), והכפתור ננעל בזמן השליחה |
+| `src/components/auth/TeamLeaderFields.tsx` | **נמחק**: ראש צוות כבר לא נרשם לבד, אלא מקבל הזמנה ממנהל הארגון |
+| `src/types/login.ts`, `src/components/auth/LoginForm.tsx` | שדה לקוד אימות דו־שלבי, שמופיע רק כשהשרת מבקש |
+| `src/pages/auth/LoginPage.tsx` | קישור "שכחתי סיסמה" וכפתורי Google / Microsoft (רק אם הוגדרו בשרת) |
+| `src/pages/employee/MySalaryPage.tsx` | פירוט השכר לפי החוק ומעבר בין חודשים (`SalaryBreakdown`). תוקן באג: ההודעה "נתוני השכר עדיין לא זמינים" לא הופיעה אף פעם, כי היה `??` על ערך בוליאני |
+| `src/pages/employee/EmployeeHomePage.tsx` | הודעות ראש הצוות |
+| `src/pages/teamLeader/TeamLeaderHomePage.tsx` | כמה בקשות מחכות לאישור, עם קישורים |
+| `src/pages/teamLeader/TeamMembersPage.tsx` | `user?.team?.joinCode`: למנהל ארגון אין צוות |
 | `src/pages/teamLeader/TeamAttendancePage.tsx` | `<RedDotsToday />`: הנקודות האדומות במסך "מי במשמרת" |
-| `src/components/attendance/MyAttendanceTable.tsx` | `<RejectedRequestNote />`: הודעה על בקשה שנדחתה, בשורת היום |
-
-קובץ חדש אחד נמצא מחוץ לתיקייה הזו: `src/types/pulse.ts`, שמגדיר את הטיפוסים של בדיקות הזמינות.
+| `src/components/attendance/MyAttendanceTable.tsx` | הסטטוס "בהיעדרות מאושרת"; היום בשבוע נלקח מהשרת (כדי שאזור זמן אחר לא יזיז אותו); `<RejectedRequestNote />` |
+| `src/components/attendance/SickNoteItem.tsx` | הבדיקה האוטומטית של המסמך, וטווח התאריכים המלא |
+| `src/components/attendance/SickNoteForm.tsx`, `CorrectionForm.tsx` | הכפתור ננעל בזמן השליחה, כדי שלא יישלחו שתי בקשות |
+| `src/types/attendance.ts`, `src/types/sickNote.ts` | השדות החדשים מהשרת (`leave`, `aiCheck`) |
+| `public/` | `sw.js` (מציג התראות דחיפה), `msal-redirect.html` (חלון הכניסה של Microsoft), `manifest.webmanifest` |
 
 ## מה יש בתיקייה
 
 - **`SiteAdditions.tsx`**: נקודת הכניסה. טוען את העיצוב, את העוזר, ואת בדיקות הזמינות (לעובד בלבד).
-- **`theme/violet.css`**: העיצוב "שחור וסגול זוהר". הקובץ צובע מחדש את המשתנים של `index.css` ולא משנה אותו. בתוך האתר העיצוב בהיר, עם סרגל עליון שחור ועם כותרת סגולה זוהרת בכל עמוד. מסכי ההתחברות וההרשמה כהים.
-- **`assistant/`**: העוזר (בוט ה־RAG).
-  - `AssistantWidget.tsx`: הכפתור "יש שאלה?" וחלון השיחה.
-  - `assistantApi.ts`: שולח את השאלה לבוט ומקבל את התשובה בהזרמה.
-  - `FormattedAnswer.tsx`: מציג את התשובה: רשימות, טקסט מודגש, קישורים לחיצים, בלי סימוני המקורות.
-  - `pageLinks.ts`: כפתורי הקישור לעמודים שמתחת לתשובה, לפי התפקיד, ושמות העמודים. לבוט נשלח רק שם העמוד הנוכחי, אף פעם לא התוכן שלו.
-- **`pulses/`**: בדיקות הזמינות בעבודה מהבית.
-  - `PulseWatcher.tsx`: לעובד בלבד. בודק כל 30 שניות אם נפתחה בדיקה, ואם כן פותח חלון עם צליל, שאלה ושעון של 3 דקות.
-  - `RedDotsToday.tsx`: לראש הצוות. מציג עובדים שפספסו את כל בדיקות היום, בלי לחשוף את התשובות שלהם.
-- **`attendance/RejectedRequestNote.tsx`**: ביום שעדיין חסר בו דיווח, אם הבקשה האחרונה (אישור מחלה או תיקון שעות) נדחתה ואין בקשה חדשה שממתינה, מופיע מתחת לסטטוס: "הבקשה נדחתה, נא ליצור קשר ישיר עם ראש הצוות".
+- **`routes/`**: הנתיבים (`additionRoutes.tsx`), התפריטים (`AdditionNavLinks.tsx`), וטעינה עצלה של כל עמוד (`lazyPages.ts`): עמוד נטען רק כשנכנסים אליו.
+- **`api/`**: הקריאות לשרת, לפי נושא, וכל הטיפוסים ב־`types.ts`.
+- **`shared/`**: רכיבים משותפים (מעבר חודשים, כרטיס נתון, גרף עלות השכר, יומן שינויים, נעילה וייצוא), עזרי תצוגה (`format.ts`, `labels.ts`), התראות דחיפה, כניסה עם Google / Microsoft, ו־`additions.css`.
+- **`employee/`**: ההיעדרויות שלי (יתרה, בקשה, ביטול), המשימות שלי (כולל תכנון היום והעברה למחר), הודעות לצוות בדף הבית, ופירוט השכר.
+- **`leader/`**: לוח הצוות, בקשות היעדרות (אישור ומכסת חופשה), שכר הצוות (נעילה וייצוא לאקסל או CSV), הודעות לצוות, חגים וימים לא עובדים, יומן שינויים, וסיכום הבקשות בדף הבית.
+- **`organization/`**: לוח הארגון, צוותים והזמנות, שכר כל הצוותים, הגדרות (שבוע עבודה, יום מקוצר, ימי חופשה) ויומן שינויים.
+- **`account/`**: החשבון שלי: החלפת סיסמה, אימות דו־שלבי (למנהלים, עם קוד QR), חיבור חשבון Google / Microsoft, והפעלת התראות.
+- **`auth/`**: שכחתי סיסמה, סיסמה חדשה מהקישור, הצטרפות בהזמנה, פתיחת ארגון בהרשמה, וכניסה עם Google / Microsoft.
+- **`assistant/`**: העוזר (בוט ה־RAG). `pageLinks.ts` מכיר גם את כל העמודים החדשים.
+- **`pulses/`**: בדיקות הזמינות בעבודה מהבית (`PulseWatcher.tsx`) והנקודות האדומות לראש הצוות (`RedDotsToday.tsx`).
+- **`attendance/RejectedRequestNote.tsx`**: הודעה על בקשה שנדחתה, בשורת היום.
+- **`theme/violet.css`**: העיצוב "שחור וסגול זוהר".
 
-## תוספות מחוץ לאתר
+## ספריות שנוספו
 
-- **בבוט (`AI/`)**:
-  - `api/server.py` ו־`api/auth.py`: השרת שמחבר את הבוט לאתר, וזיהוי השואל לפי ההתחברות.
-  - `tests/test_api.py`: בדיקות לשרת הזה.
-  - `rebuild-knowledge.bat`: בונה מחדש את מאגר הידע.
-  - שינויים קטנים: שורת `uvicorn` ב־`requirements.txt`, הגדרות החיבור ב־`.env.example`, סעיף "חיבור לאתר" ב־`README.md`, והכתובת החדשה של האתר בחמישה ממסמכי `data/`.
-- **בשרת (`CheckIn-server/`)**: הערה אחת ב־`.env.example`, שהבוט צריך את אותו `JWT_SECRET`.
-- **בתיקיית הפרויקט**: `start-checkin.bat`, שמפעיל את כל החלקים במחשב.
-- **בגיטהאב**: `render.yaml`, ההגדרות להעלאה לרנדר, וקובץ `README.md` ראשי.
+- `recharts`: הגרף של עלות השכר.
+- `qrcode`: קוד ה־QR של האימות הדו־שלבי.
+- `@azure/msal-browser`: הכניסה עם Microsoft (הספרייה הרשמית). נטענת רק בלחיצה על הכפתור.
 
 ## הרצה
 
 1. שרת האתר (`CheckIn-server`): `npm run dev`
 2. הבוט (`AI`): `uvicorn api.server:app --port 8001`.
-   בקובץ `.env` של הבוט צריך את אותו `JWT_SECRET` כמו בשרת.
 3. האתר: `npm run dev`. כתובת הבוט נקבעת ב־`VITE_ASSISTANT_URL`, וברירת המחדל היא `http://localhost:8001`.

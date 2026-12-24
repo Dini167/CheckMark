@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../common/auth';
 import { audit } from '../../common/audit';
 import { now } from '../../common/clock';
-import { env } from '../../config/env';
+import { appUrl } from '../../config/env';
 import { badRequest, conflict, notFound } from '../../common/errors';
 import { sendEmail } from '../../common/mailer';
 import { prisma } from '../../common/prisma';
@@ -117,7 +117,7 @@ export async function createInvitation(admin: AuthUser, input: z.infer<typeof cr
     entityId: invitation.id,
     details: { email: input.email, role: input.role, teamName: input.teamName ?? null },
   });
-  const inviteUrl = `${env.APP_URL.replace(/\/$/, '')}/invite/${token}`;
+  const inviteUrl = `${appUrl}/invite/${token}`;
   const emailSent = await sendEmail({
     to: input.email,
     subject: `הוזמנת להצטרף ל־${invitation.organization.name} ב־CheckIn`,

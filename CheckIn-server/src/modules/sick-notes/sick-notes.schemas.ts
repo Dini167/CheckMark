@@ -40,5 +40,14 @@ export const sickNoteSchema = z
     reviewedBy: userSummarySchema.nullable(),
     reviewedAt: z.string().nullable(),
     createdAt: z.string(),
+    // תוספת של Claude
+    aiCheck: z
+      .unknown()
+      .nullable()
+      .optional()
+      .openapi({
+        description:
+          'רק ברשימה של ראש הצוות. בדיקה אוטומטית של המסמך: status = PENDING / FAILED / DONE. ב־DONE: readable, isSickNote, nameOnDocument, fromDate, toDate, issueDate, issuerName, hasSignatureOrStamp, nameMatches, coversRequestedDates, findings (הערות בעברית). אין בה שום פרט רפואי. null = הבדיקה כבויה.',
+      }),
   })
   .openapi('SickNote');

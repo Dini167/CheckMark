@@ -1,0 +1,11 @@
+{
+  "name": "CheckIn — נוכחות ושכר",
+  "short_name": "CheckIn",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4fb",
+  "theme_color": "#050507",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

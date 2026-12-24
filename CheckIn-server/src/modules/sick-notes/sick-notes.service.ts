@@ -10,6 +10,7 @@ import { prisma } from '../../common/prisma';
 import { getTeamMemberIds } from '../../common/team-access';
 import type { z } from '../../common/zod';
 import type { createSickNoteSchema } from './sick-notes.schemas';
+import { checkSickNote, sickNoteCheckEnabled, type AiCheck } from './sick-notes.checker'; // תוספת של Claude
 
 // Never select fileData for lists — files are only sent by the dedicated download endpoint.
 const listSelect = {
@@ -25,6 +26,7 @@ const listSelect = {
   createdAt: true,
   user: { select: { id: true, name: true } },
   reviewedBy: { select: { id: true, name: true } },
+  aiCheck: true, // תוספת של Claude
 } satisfies Prisma.SickNoteSelect;
 
 type SickNoteRow = Prisma.SickNoteGetPayload<{ select: typeof listSelect }>;
@@ -36,7 +38,7 @@ async function fileSizes(ids: number[]): Promise<Map<number, number>> {
   return new Map(rows.map((r) => [r.id, r.size]));
 }
 
-async function toDtos(rows: SickNoteRow[]) {
+async function toDtos(rows: SickNoteRow[], withCheck = false) {
   const sizes = await fileSizes(rows.map((r) => r.id));
   return rows.map((n) => {
     const from = dbToKey(n.fromDate);
@@ -56,6 +58,8 @@ async function toDtos(rows: SickNoteRow[]) {
       reviewedBy: n.reviewedBy,
       reviewedAt: n.reviewedAt?.toISOString() ?? null,
       createdAt: n.createdAt.toISOString(),
+      // תוספת של Claude: הבדיקה האוטומטית — רק לראש הצוות
+      ...(withCheck ? { aiCheck: (n.aiCheck as AiCheck | null) ?? null } : {}),
     };
   });
 }
@@ -109,10 +113,12 @@ export async function createSickNote(
       fileName: decodeFileName(file.originalname).slice(0, 200),
       mimeType: file.mimetype,
       fileData: new Uint8Array(file.buffer),
+      aiCheck: sickNoteCheckEnabled() ? { status: 'PENDING' } : undefined, // תוספת של Claude
     },
     select: listSelect,
   });
   await emit('requestSubmitted', { userId: user.id, teamId: user.teamId, kind: 'SICK_NOTE' }); // תוספת של Claude
+  void checkSickNote(created.id); // תוספת של Claude: הסוכן בודק את המסמך ברקע, בלי לעכב את ההעלאה
   await audit({ actor: user, action: 'SICK_NOTE_SUBMITTED', entityType: 'SickNote', entityId: created.id, details: { fromDate: input.fromDate, toDate: input.toDate } });
   return (await toDtos([created]))[0];
 }
@@ -132,7 +138,7 @@ export async function listTeam(leader: AuthUser, status?: 'PENDING' | 'APPROVED'
     select: listSelect,
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
   });
-  return toDtos(rows);
+  return toDtos(rows, true);
 }
 
 /** The owner, or the team leader of the owner's team, may open the file. */

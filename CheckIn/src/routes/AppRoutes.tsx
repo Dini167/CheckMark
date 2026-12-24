@@ -14,6 +14,7 @@ import TeamMembersPage from '../pages/teamLeader/TeamMembersPage';
 import TeamReportPage from '../pages/teamLeader/TeamReportPage';
 import MyAttendancePage from '../pages/employee/MyAttendancePage';
 import SickNotesPage from '../pages/teamLeader/SickNotesPage';
+import { additionRoutes } from '../additions/routes/additionRoutes'; // תוספת של Claude
 
 
 export default function AppRoutes() {
@@ -32,7 +33,6 @@ export default function AppRoutes() {
                 <TeamMembersPage /></ProtectedRoute>} />
             <Route path="/employee/salary" element={<ProtectedRoute allowedRole={["EMPLOYEE", "TEAM_LEADER"]}>
                 <MySalaryPage /></ProtectedRoute>} />
-            <Route path="*" element={<Navigate replace to="/" />} />
             <Route path="/team-leader/attendance" element={<ProtectedRoute allowedRole={["TEAM_LEADER"]}>
                 <TeamAttendancePage /></ProtectedRoute>} />
             <Route path="/team-leader/report" element={<ProtectedRoute allowedRole={["TEAM_LEADER"]}>
@@ -43,6 +43,8 @@ export default function AppRoutes() {
                 <CorrectionRequestsPage /></ProtectedRoute>} />
             <Route path="/team-leader/sick-notes" element={<ProtectedRoute allowedRole={["TEAM_LEADER"]}>
                 <SickNotesPage /></ProtectedRoute>} />
+            {additionRoutes(Boolean(user && token), defaultPath) /* תוספת של Claude: העמודים החדשים */}
+            <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
     );
 }

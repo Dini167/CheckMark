@@ -20,6 +20,7 @@ const statusLabels: Record<CalendarDay["status"], string> = {
     "MISSING": "נעדר",
     "MISSING_EXIT": "יציאה חסרה",
     "SICK": "חולה",
+    "LEAVE": "בהיעדרות מאושרת", // תוספת של Claude
     "NON_WORKING": "לא עובד",
     "WEEKEND": "סוף שבוע",
     "NOT_STARTED": "לא התחיל",
@@ -53,7 +54,7 @@ export default function MyAttendanceTable({ days, onCorrected }: { days: Calenda
                 {days.map((day) => (
                     <tr key={day.date} style={{ backgroundColor: day.isGap ? '#ffe5e5' : undefined }}>
                         <td>{day.date}</td>
-                        <td>{weekDays[new Date(day.date).getDay()]}</td>
+                        <td>{weekDays[day.dayOfWeek] /* תוספת של Claude: היום מהשרת, כדי שאזור זמן אחר לא יזיז אותו */}</td>
                         <td>{day.sessions[0]?.clockInTime ?? "-"}</td>
                         <td>{day.sessions[day.sessions.length - 1]?.clockOutTime ?? "-"}</td>
                         <td>{formatMinutes(day.workedMinutes)}</td>

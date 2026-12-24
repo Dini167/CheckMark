@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import UserFields from './UserFields';
-import TeamLeaderFields from './TeamLeaderFields';
+import OrganizationFields from '../../additions/auth/OrganizationFields'; // תוספת של Claude
 import type { RegisterFormValues } from '../../types/register';
 import EmployeeFields from "./EmployeeFields";
 import { registerUser } from '../../api/authApi';
@@ -13,10 +13,10 @@ import { getHomePath } from "../../utils/getHomePath";
 export default function RegisterForm() {
     const navigate = useNavigate();
     const { login } = useAuth();
-    const { setError, register, handleSubmit, watch, formState: { errors } }
+    const { setError, register, handleSubmit, watch, formState: { errors, isSubmitting } }
         = useForm<RegisterFormValues>({
             shouldUnregister: true, defaultValues:
-                { name: "", email: "", password: "", role: "", teamName: "", joinCode: "" }
+                { name: "", email: "", password: "", role: "", joinCode: "", organizationName: "", workWeek: "PRIVATE_5" }
         });
     const selectedRole = watch("role");
     async function submitRegister(data: RegisterFormValues) {
@@ -41,17 +41,20 @@ export default function RegisterForm() {
 
     return (
         <form onSubmit={handleSubmit((data) => submitRegister(data))}>
-            {errors.role && <span className="invalid-feedback d-block">{errors.role?.message}</span>}
-            <select className="form-select mb-3" {...register("role", { required: "יש לבחור תפקיד" })}>
+            {/* תוספת של Claude: תווית לשדה (נגישות), ו"פתיחת ארגון" במקום "ראש צוות" */}
+            <label className="form-label" htmlFor="register-role">איך מצטרפים?</label>
+            <select id="register-role" className="form-select mb-1" aria-invalid={Boolean(errors.role)} {...register("role", { required: "יש לבחור תפקיד" })}>
                 <option value="">בחר תפקיד</option>
-                <option value="EMPLOYEE">עובד</option>
-                <option value="TEAM_LEADER">ראש צוות</option>
+                <option value="EMPLOYEE">עובד (עם קוד הצטרפות מראש הצוות)</option>
+                <option value="ORG_ADMIN">פתיחת ארגון חדש</option>
             </select>
+            {errors.role && <span className="invalid-feedback d-block">{errors.role?.message}</span>}
+            <p className="text-muted small mb-3">ראש צוות מצטרף מקישור ההזמנה שקיבל במייל.</p>
             <UserFields register={register} errors={errors} />
-            {selectedRole === "TEAM_LEADER" && <TeamLeaderFields register={register} errors={errors} />}
+            {selectedRole === "ORG_ADMIN" && <OrganizationFields register={register} errors={errors} />}
             {selectedRole === "EMPLOYEE" && <EmployeeFields register={register} errors={errors} />}
             {errors.root && <span className="alert alert-danger d-block py-2">{errors.root.message}</span>}
-            <button className="btn btn-primary w-100" type="submit">הרשמה</button>
+            <button className="btn btn-primary w-100" type="submit" disabled={isSubmitting}>{isSubmitting ? "נרשם..." : "הרשמה"}</button>
         </form>
     )
 }

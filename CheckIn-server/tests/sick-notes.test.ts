@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTestExtractor } from '../src/modules/sick-notes/sick-notes.checker';
 import { MON, TUE, api, backdateJoin, createEmployee, createLeader, resetDb, travelTo, type TestUser } from './helpers';
 
 let leader: TestUser;
@@ -75,5 +76,47 @@ describe('sick notes', () => {
     await api().get(`/api/sick-notes/${body.id}/file`).set(otherLeader.auth).expect(404);
     await api().patch(`/api/sick-notes/${body.id}/review`).set(otherLeader.auth).send({ decision: 'APPROVED' }).expect(404);
     await api().patch(`/api/sick-notes/${body.id}/review`).set(employee.auth).send({ decision: 'APPROVED' }).expect(403);
+  });
+});
+
+// תוספת של Claude: הסוכן שבודק את המסמך
+describe('sick note check for the team leader', () => {
+  afterEach(() => useTestExtractor(null));
+
+  it('runs in the background and shows the leader only the relevant details', async () => {
+    useTestExtractor(async () => ({
+      readable: true,
+      isSickNote: true,
+      nameOnDocument: 'עובד',
+      fromDate: MON,
+      toDate: MON,
+      issueDate: MON,
+      issuerName: 'מכבי',
+      hasSignatureOrStamp: true,
+    }));
+    const created = await upload(employee, PDF, 'a.pdf', 'application/pdf').expect(201);
+    expect(created.body).not.toHaveProperty('aiCheck'); // the employee's answer does not carry the check
+
+    await vi.waitFor(async () => {
+      const team = await api().get('/api/sick-notes/team').set(leader.auth).expect(200);
+      expect(team.body[0].aiCheck).toMatchObject({ status: 'DONE', nameMatches: true, coversRequestedDates: true, issuerName: 'מכבי', findings: [] });
+    });
+  });
+
+  it('marks the check as failed when the model cannot be reached, and the upload still works', async () => {
+    useTestExtractor(async () => {
+      throw new Error('network down');
+    });
+    await upload(employee, PDF, 'a.pdf', 'application/pdf').expect(201);
+    await vi.waitFor(async () => {
+      const team = await api().get('/api/sick-notes/team').set(leader.auth).expect(200);
+      expect(team.body[0].aiCheck).toEqual({ status: 'FAILED' });
+    });
+  });
+
+  it('is off without a key: no check at all', async () => {
+    await upload(employee, PDF, 'a.pdf', 'application/pdf').expect(201);
+    const team = await api().get('/api/sick-notes/team').set(leader.auth).expect(200);
+    expect(team.body[0].aiCheck).toBeNull();
   });
 });

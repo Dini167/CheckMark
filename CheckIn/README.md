@@ -24,6 +24,7 @@
 
 | תפקיד | שם | אימייל | סיסמה |
 |---|---|---|---|
+| מנהלת ארגון (תוספת של Claude) | אורית מנהלת | `admin@example.com` | `Dana-Demo-2026` |
 | ראש צוות | דנה ישראלי | `dana@example.com` | `Dana-Demo-2026` |
 | עובד | יוסי לוי | `yossi@example.com` | `Worker-Demo-2026` |
 | עובדת | נועה כהן | `noa@example.com` | `Worker-Demo-2026` |

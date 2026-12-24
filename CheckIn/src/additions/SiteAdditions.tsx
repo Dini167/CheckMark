@@ -2,6 +2,7 @@ import { useAuth } from '../hooks/useAuth';
 import AssistantWidget from './assistant/AssistantWidget';
 import PulseWatcher from './pulses/PulseWatcher';
 import './theme/violet.css';
+import './shared/additions.css';
 
 /**
  * Everything Claude added on top of the original site, in one place:

@@ -1,4 +1,4 @@
-export type Asker = 'GUEST' | 'EMPLOYEE' | 'TEAM_LEADER';
+export type Asker = 'GUEST' | 'EMPLOYEE' | 'TEAM_LEADER' | 'ORG_ADMIN';
 
 export interface PageLink {
     label: string;
@@ -24,6 +24,21 @@ const PAGES: Page[] = [
     { label: 'לדוח נוכחות', path: '/team-leader/report', keywords: ['דוח נוכחות', 'דוח הנוכחות'], for: ['TEAM_LEADER'] },
     { label: 'לבקשות לתיקון שעות', path: '/team-leader/correction-requests', keywords: ['בקשות לתיקון', 'בקשת תיקון', 'אישור בקשות'], for: ['TEAM_LEADER'] },
     { label: 'לאישורי מחלה', path: '/team-leader/sick-notes', keywords: ['אישורי מחלה', 'אישור מחלה'], for: ['TEAM_LEADER'] },
+    { label: 'לשכחתי סיסמה', path: '/forgot-password', keywords: ['שכחתי סיסמה', 'שכחתי את הסיסמה', 'איפוס סיסמה'], for: ['GUEST'] },
+    { label: 'לדף הבית', path: '/organization', keywords: ['דף הבית', 'לוח הארגון'], for: ['ORG_ADMIN'] },
+    { label: 'להיעדרויות שלי', path: '/employee/leave', keywords: ['חופשה', 'מילואים', 'היעדרות', 'יתרת חופשה', 'ימי חופשה', 'חל"ת'], for: ['EMPLOYEE', 'TEAM_LEADER'] },
+    { label: 'למשימות שלי', path: '/employee/tasks', keywords: ['משימות', 'משימה'], for: ['EMPLOYEE', 'TEAM_LEADER'] },
+    { label: 'לחשבון שלי', path: '/account', keywords: ['החלפת סיסמה', 'להחליף סיסמה', 'אימות דו', 'התראות', 'Google', 'Microsoft', 'גוגל'], for: ['EMPLOYEE', 'TEAM_LEADER', 'ORG_ADMIN'] },
+    { label: 'ללוח הצוות', path: '/team-leader/dashboard', keywords: ['לוח הצוות', 'אחוז נוכחות', 'עלות שכר'], for: ['TEAM_LEADER'] },
+    { label: 'לבקשות היעדרות', path: '/team-leader/leave-requests', keywords: ['בקשות היעדרות', 'אישור חופשה', 'מכסת חופשה'], for: ['TEAM_LEADER'] },
+    { label: 'לשכר הצוות', path: '/team-leader/payroll', keywords: ['נעילת חודש', 'לנעול', 'ייצוא', 'אקסל', 'תוכנת שכר'], for: ['TEAM_LEADER'] },
+    { label: 'להודעות לצוות', path: '/team-leader/announcements', keywords: ['הודעה לצוות', 'הודעות לצוות'], for: ['TEAM_LEADER'] },
+    { label: 'לחגים וימים לא עובדים', path: '/team-leader/non-working-days', keywords: ['חג', 'חגים', 'יום עיון', 'חופשה מרוכזת'], for: ['TEAM_LEADER'] },
+    { label: 'ליומן השינויים', path: '/team-leader/audit', keywords: ['יומן שינויים', 'מי שינה'], for: ['TEAM_LEADER'] },
+    { label: 'לצוותים והזמנות', path: '/organization/teams', keywords: ['להזמין', 'הזמנה', 'ראש צוות חדש', 'צוות חדש'], for: ['ORG_ADMIN'] },
+    { label: 'לשכר הארגון', path: '/organization/payroll', keywords: ['נעילת חודש', 'ייצוא', 'אקסל', 'תוכנת שכר', 'שכר'], for: ['ORG_ADMIN'] },
+    { label: 'להגדרות הארגון', path: '/organization/settings', keywords: ['הגדרות', 'שבוע עבודה', 'יום מקוצר', 'מגזר'], for: ['ORG_ADMIN'] },
+    { label: 'ליומן השינויים', path: '/organization/audit', keywords: ['יומן שינויים', 'מי שינה'], for: ['ORG_ADMIN'] },
 ];
 
 const MAX_LINKS = 3;
@@ -39,7 +54,7 @@ export function findPageLinks(question: string, answer: string, asker: Asker): P
         .map(({ page }) => ({ label: page.label, path: page.path }));
 }
 
-const ROLE_NAMES: Record<Exclude<Asker, 'GUEST'>, string> = { EMPLOYEE: 'עובד', TEAM_LEADER: 'ראש צוות' };
+const ROLE_NAMES: Record<Exclude<Asker, 'GUEST'>, string> = { EMPLOYEE: 'עובד', TEAM_LEADER: 'ראש צוות', ORG_ADMIN: 'מנהל ארגון' };
 /** Questions about the account's state ("am I registered?"), answered with a plain yes. */
 const ACCOUNT_STATUS_WORDS = ['אני רשום', 'אני רשומ', 'אנחנו רשומ', 'נרשמתי', 'אני מחובר'];
 
@@ -80,4 +95,19 @@ export const PAGE_NAMES: Record<string, string> = {
     '/team-leader/report': 'דוח נוכחות',
     '/team-leader/correction-requests': 'בקשות לתיקון שעות',
     '/team-leader/sick-notes': 'אישורי מחלה',
+    '/forgot-password': 'שכחתי סיסמה',
+    '/account': 'החשבון שלי',
+    '/employee/leave': 'ההיעדרויות שלי',
+    '/employee/tasks': 'המשימות שלי',
+    '/team-leader/dashboard': 'לוח הצוות',
+    '/team-leader/leave-requests': 'בקשות היעדרות',
+    '/team-leader/payroll': 'שכר הצוות',
+    '/team-leader/announcements': 'הודעות לצוות',
+    '/team-leader/non-working-days': 'חגים וימים שאינם ימי עבודה',
+    '/team-leader/audit': 'יומן שינויים',
+    '/organization': 'לוח הארגון',
+    '/organization/teams': 'צוותים והזמנות',
+    '/organization/payroll': 'שכר הארגון',
+    '/organization/settings': 'הגדרות הארגון',
+    '/organization/audit': 'יומן שינויים',
 };

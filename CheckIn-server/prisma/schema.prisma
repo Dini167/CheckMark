@@ -266,6 +266,8 @@ model SickNote {
   reviewedById Int?
   reviewedAt   DateTime?
   createdAt    DateTime     @default(now())
+  /// תוספת של Claude: תוצאת הבדיקה האוטומטית (תאריכים, שם, חתימה) — בלי שום פרט רפואי. null = הבדיקה כבויה.
+  aiCheck      Json?
 
   user       User  @relation("SickNoteOwner", fields: [userId], references: [id], onDelete: Cascade)
   reviewedBy User? @relation("SickNoteReviewer", fields: [reviewedById], references: [id])

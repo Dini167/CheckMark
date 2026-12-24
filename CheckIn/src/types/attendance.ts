@@ -32,7 +32,7 @@ export interface TeamAttendanceMember {
 export interface CalendarDay {
     date: string;
     dayOfWeek: number;
-    status:"WORKED"| "IN_PROGRESS"| "MISSING"| "MISSING_EXIT"| "SICK"| "NON_WORKING"
+    status:"WORKED"| "IN_PROGRESS"| "MISSING"| "MISSING_EXIT"| "SICK"| "LEAVE"| "NON_WORKING" // LEAVE: תוספת של Claude
     | "WEEKEND" | "NOT_STARTED"| "FUTURE"| "BEFORE_JOIN";
     isGap: boolean;
     workedMinutes: number;
@@ -40,6 +40,7 @@ export interface CalendarDay {
     sessions: AttendanceSession[];
     nonWorkingDay: { type: "HOLIDAY" | "VACATION" | "STUDY_DAY"; note: string } | null;
     sickNote: { id: number; status: "PENDING" | "APPROVED" | "REJECTED" } | null;
+    leave: { id: number; type: "VACATION" | "RESERVE_DUTY" | "UNPAID"; status: "PENDING" | "APPROVED" | "REJECTED" } | null; // תוספת של Claude
 }
 export interface MonthCalendar {
     month: string;

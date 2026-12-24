@@ -21,6 +21,7 @@ export function createApp(modules: AppModule[] = defaultModules): Express {
       origin: corsOrigins === '*' ? true : corsOrigins,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
+      exposedHeaders: ['Content-Disposition'], // תוספת של Claude: כדי שהאתר יקרא את שם הקובץ בהורדה
     }),
   );
   app.use(express.json({ limit: '100kb' }));

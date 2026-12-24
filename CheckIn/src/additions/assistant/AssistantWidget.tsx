@@ -20,7 +20,7 @@ const THIS_PAGE_QUESTION = 'מה עושים בעמוד הזה?';
 const UNAVAILABLE_MESSAGE = 'העוזר לא זמין כרגע. אפשר לנסות שוב בעוד רגע.';
 const YES_ANSWER = 'כן, אשמח';
 const SAYS_YES = /^\s*(כן|בטח|אשמח|רוצה|יאללה)/;
-const PAGES_BEFORE_SIGN_IN = ['/login', '/register'];
+const PAGES_BEFORE_SIGN_IN = ['/login', '/register', '/forgot-password'];
 
 export default function AssistantWidget() {
     const [isOpen, setIsOpen] = useState(false);

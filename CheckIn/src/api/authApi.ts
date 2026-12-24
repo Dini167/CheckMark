@@ -12,11 +12,11 @@ export async function registerUser(data: RegisterFormValues): Promise<AuthRespon
         password: data.password,
     };
     let requestData;
-    if (data.role === "TEAM_LEADER") {
+    if (data.role === "ORG_ADMIN") { // תוספת של Claude: פתיחת ארגון במקום הרשמה עצמית של ראש צוות
         requestData = {
             ...commonData,
-            teamName: data.teamName,
-            salary: data.salary
+            organizationName: data.organizationName,
+            workWeek: data.workWeek
         };
     } else if (data.role === "EMPLOYEE") {
         requestData = {

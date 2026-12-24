@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { authenticator } from 'otplib';
 import type { Prisma } from '@prisma/client';
-import { env } from '../../config/env';
+import { appUrl } from '../../config/env';
 import { audit } from '../../common/audit';
 import { signToken, type AuthUser } from '../../common/auth';
 import { now } from '../../common/clock';
@@ -234,7 +234,7 @@ export async function forgotPassword(email: string) {
     to: email,
     subject: 'איפוס סיסמה ל־CheckIn',
     text:
-      `שלום,\n\nביקשת לאפס את הסיסמה. לבחירת סיסמה חדשה:\n${env.APP_URL.replace(/\/$/, '')}/reset-password/${token}\n\n` +
+      `שלום,\n\nביקשת לאפס את הסיסמה. לבחירת סיסמה חדשה:\n${appUrl}/reset-password/${token}\n\n` +
       `הקישור בתוקף ${RESET_MINUTES} דקות. אם לא ביקשת איפוס, אפשר להתעלם מהמייל.`,
   });
   return { ok: true as const };
@@ -281,7 +281,7 @@ export async function changePassword(user: AuthUser, input: z.infer<typeof chang
 
 /** Starts two-factor setup: a new secret that becomes active only after a correct code. */
 export async function setupTwoFactor(user: AuthUser) {
-  const secret = authenticator.generateSecret();
+  const secret = authenticator.generateSecret(20); // 160 bits, as RFC 4226 recommends
   await prisma.user.update({ where: { id: user.id }, data: { twoFactorSecret: encryptSecret(secret), twoFactorEnabled: false } });
   return { secret, otpauthUrl: authenticator.keyuri(user.email, 'CheckIn', secret) };
 }

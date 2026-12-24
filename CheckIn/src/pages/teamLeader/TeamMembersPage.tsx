@@ -15,7 +15,7 @@ export default function TeamMembersPage() {
             {!isLoading && !error && teamMembers.length === 0 && (
                 <p className="empty-state">לא נמצאו עובדים בצוות זה</p>
             )}
-            <p className="join-code">{user?.team.joinCode}</p>
+            <p className="join-code">{user?.team?.joinCode /* תוספת של Claude: ?. — למנהל ארגון אין צוות */}</p>
 
             {!isLoading && !error && teamMembers.length > 0 && (
                 <TeamMembersList members={teamMembers} onSalaryUpdated={refetch} />
